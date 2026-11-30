@@ -7,7 +7,7 @@ pipeline {
     tools {
         // ... tell Jenkins what java version, maven version or other tools are required ...
         maven 'maven-3.9'
-        jdk 'jdk-11'
+        jdk 'jdk-25'
     }
 
     options {
