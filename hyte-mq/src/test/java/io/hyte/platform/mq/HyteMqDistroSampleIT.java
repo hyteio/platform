@@ -126,10 +126,10 @@ public class HyteMqDistroSampleIT extends DistroTestSupport {
                 new org.apache.activemq.ActiveMQConnectionFactory(brokerUrl);
         long deadline = System.currentTimeMillis() + timeoutMillis;
         while (System.currentTimeMillis() < deadline) {
-            try (javax.jms.Connection connection = factory.createConnection()) {
+            try (jakarta.jms.Connection connection = factory.createConnection()) {
                 connection.start();
-                javax.jms.Session session = connection.createSession(false, javax.jms.Session.AUTO_ACKNOWLEDGE);
-                try (javax.jms.QueueBrowser browser = session.createBrowser(session.createQueue("ActiveMQ.DLQ"))) {
+                jakarta.jms.Session session = connection.createSession(false, jakarta.jms.Session.AUTO_ACKNOWLEDGE);
+                try (jakarta.jms.QueueBrowser browser = session.createBrowser(session.createQueue("ActiveMQ.DLQ"))) {
                     int depth = 0;
                     for (var e = browser.getEnumeration(); e.hasMoreElements(); e.nextElement()) {
                         depth++;

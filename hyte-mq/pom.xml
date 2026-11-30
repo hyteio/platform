@@ -38,58 +38,7 @@
       <type>tar.gz</type>
     </dependency>
     <!-- End HYTE Runtime base builds -->
-    <!-- Start ActiveMQ Broker -->
-    <dependency>
-      <groupId>org.apache.activemq</groupId>
-      <artifactId>activemq-karaf</artifactId>
-      <version>${hyte.activemq.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.activemq</groupId>
-      <artifactId>activeio-core</artifactId>
-      <version>${hyte.activeio-core.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>commons-collections</groupId>
-      <artifactId>commons-collections</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>commons-io</groupId>
-      <artifactId>commons-io</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.commons</groupId>
-      <artifactId>commons-lang3</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.bundles</groupId>
-      <artifactId>org.apache.servicemix.bundles.jaxb-runtime</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.commons</groupId>
-      <artifactId>commons-pool2</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.bundles</groupId>
-      <artifactId>org.apache.servicemix.bundles.velocity</artifactId>
-      <version>${hyte.smx.bundles.velocity.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.bundles</groupId>
-      <artifactId>org.apache.servicemix.bundles.xpp3</artifactId>
-      <version>${hyte.smx.bundles.xpp3.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.bundles</groupId>
-      <artifactId>org.apache.servicemix.bundles.xstream</artifactId>
-      <version>${hyte.smx.bundles.xstream.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.codehaus.jettison</groupId>
-      <artifactId>jettison</artifactId>
-      <version>${hyte.jettison.version}</version>
-    </dependency>
-    <!-- End ActiveMQ broker -->
+    <!-- ActiveMQ broker bundles ship in hyte-runtime's offline repo (repo module, hyte-activemq-broker feature) -->
     <!-- Distro integration test: runs the sample alignment flow against the assembled runtime -->
     <dependency>
       <groupId>io.hyte.platform</groupId>

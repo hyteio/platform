@@ -26,16 +26,63 @@
           <bundle>mvn:com.fasterxml.jackson.datatype/jackson-datatype-jsr310/${hyte.jackson.version}</bundle>
 	</feature>
 	
-	<feature name="hyte-activemq-client" version="${hyte.activemq.version}">
-		<feature version="${hyte.spring.feature.version}">spring</feature>
-		<bundle start-level="10">mvn:org.apache.geronimo.specs/geronimo-jta_1.1_spec/${hyte.geronimo-jta_1.1_spec.version}</bundle>
-		<!--  bundle start-level="10">mvn:org.apache.geronimo.specs/geronimo-annotation_1.0_spec/${hyte.geronimo-annotation_1.0_spec.version}</bundle -->
-	    <bundle start-level="10" dependency="true">mvn:jakarta.annotation/jakarta.annotation-api/${hyte.jakarta.annotation-api.version}</bundle>
-		<bundle start-level="10">mvn:org.apache.geronimo.specs/geronimo-j2ee-management_1.1_spec/${hyte.geronimo-j2ee-management_1.1_spec.version}</bundle>
-		<bundle start-level="10">mvn:javax.jms/javax.jms-api/${hyte.javax.jms-api.version}</bundle>
-		<bundle>mvn:org.apache.servicemix.bundles/org.apache.servicemix.bundles.jaxb-runtime/${hyte.smx.bundles.jaxb-runtime.version}</bundle>
+	<!--
+		Jakarta API set (fixed; see the parent pom). Upstream jakarta.* jars only. Servlet,
+		WebSocket and EL come in through the pax-web features at these same artifacts.
+	-->
+	<feature name="hyte-jakarta-api" description="HYTE Jakarta API set (upstream jakarta.* API jars)" version="${project.version}">
+		<bundle start-level="10">mvn:jakarta.activation/jakarta.activation-api/${hyte.jakarta.activation-api.version}</bundle>
+		<bundle start-level="10">mvn:jakarta.annotation/jakarta.annotation-api/${hyte.jakarta.annotation-api.version}</bundle>
+		<!-- API-only closure of jakarta.transaction-api (@TransactionScoped): no CDI container is installed -->
+		<bundle start-level="10">mvn:jakarta.el/jakarta.el-api/${hyte.jakarta.el-api.version}</bundle>
+		<bundle start-level="10">mvn:jakarta.enterprise/jakarta.enterprise.cdi-api/${hyte.jakarta.enterprise.cdi-api.version}</bundle>
+		<bundle start-level="10">mvn:jakarta.enterprise/jakarta.enterprise.lang-model/${hyte.jakarta.enterprise.lang-model.version}</bundle>
+		<bundle start-level="10">mvn:jakarta.inject/jakarta.inject-api/${hyte.jakarta.inject-api.version}</bundle>
+		<bundle start-level="10">mvn:jakarta.interceptor/jakarta.interceptor-api/${hyte.jakarta.interceptor-api.version}</bundle>
+		<bundle start-level="10">mvn:jakarta.jms/jakarta.jms-api/${hyte.jakarta.jms-api.version}</bundle>
+		<bundle start-level="10">mvn:jakarta.resource/jakarta.resource-api/${hyte.jakarta.resource-api.version}</bundle>
+		<bundle start-level="10">mvn:jakarta.transaction/jakarta.transaction-api/${hyte.jakarta.transaction-api.version}</bundle>
+		<bundle start-level="10">mvn:jakarta.xml.bind/jakarta.xml.bind-api/${hyte.jakarta.xml.bind-api.version}</bundle>
+	</feature>
+
+	<!--
+		Broker Spring line: the upstream Spring 7 jars (no OSGi metadata) wrapped at install time by
+		pax-url-wrap. Never spring-web. Unlike a bare wrap (every import optional and unversioned), the
+		instructions pin Spring-to-Spring imports to [${hyte.spring7.version},8) and make them mandatory, so
+		this line can never wire to another Spring line installed beside it (camel-karaf's Spring 6.2)
+		and a missing package fails resolution instead of failing later with NoClassDefFoundError.
+		spring-core keeps upstream's Multi-Release: true (the merge preserves upstream manifest headers).
+	-->
+	<feature name="hyte-spring7" description="Spring Framework ${hyte.spring7.version} (core, beans, aop, expression, context)" version="${hyte.spring7.version}">
+		<feature prerequisite="true">wrap</feature>
+		<bundle start-level="30">wrap:mvn:org.springframework/spring-core/${hyte.spring7.version}$Bundle-SymbolicName=org.springframework.spring-core&amp;Bundle-Version=${hyte.spring7.version}&amp;Export-Package=org.springframework.*;org.aopalliance.*;version=${hyte.spring7.version};-noimport:=true&amp;Import-Package=org.springframework.asm.util;resolution:=optional,org.springframework.instrument;resolution:=optional,org.springframework.*;version=&quot;[${hyte.spring7.version},8)&quot;,org.apache.commons.logging;version=&quot;[1.2,2)&quot;,*;resolution:=optional</bundle>
+		<bundle start-level="30">wrap:mvn:org.springframework/spring-expression/${hyte.spring7.version}$Bundle-SymbolicName=org.springframework.spring-expression&amp;Bundle-Version=${hyte.spring7.version}&amp;Export-Package=org.springframework.*;org.aopalliance.*;version=${hyte.spring7.version};-noimport:=true&amp;Import-Package=org.springframework.asm.util;resolution:=optional,org.springframework.instrument;resolution:=optional,org.springframework.*;version=&quot;[${hyte.spring7.version},8)&quot;,org.apache.commons.logging;version=&quot;[1.2,2)&quot;,*;resolution:=optional</bundle>
+		<bundle start-level="30">wrap:mvn:org.springframework/spring-beans/${hyte.spring7.version}$Bundle-SymbolicName=org.springframework.spring-beans&amp;Bundle-Version=${hyte.spring7.version}&amp;Export-Package=org.springframework.*;org.aopalliance.*;version=${hyte.spring7.version};-noimport:=true&amp;Import-Package=org.springframework.asm.util;resolution:=optional,org.springframework.instrument;resolution:=optional,org.springframework.*;version=&quot;[${hyte.spring7.version},8)&quot;,org.apache.commons.logging;version=&quot;[1.2,2)&quot;,*;resolution:=optional</bundle>
+		<bundle start-level="30">wrap:mvn:org.springframework/spring-aop/${hyte.spring7.version}$Bundle-SymbolicName=org.springframework.spring-aop&amp;Bundle-Version=${hyte.spring7.version}&amp;Export-Package=org.springframework.*;org.aopalliance.*;version=${hyte.spring7.version};-noimport:=true&amp;Import-Package=org.springframework.asm.util;resolution:=optional,org.springframework.instrument;resolution:=optional,org.springframework.*;version=&quot;[${hyte.spring7.version},8)&quot;,org.apache.commons.logging;version=&quot;[1.2,2)&quot;,*;resolution:=optional</bundle>
+		<bundle start-level="30">wrap:mvn:org.springframework/spring-context/${hyte.spring7.version}$Bundle-SymbolicName=org.springframework.spring-context&amp;Bundle-Version=${hyte.spring7.version}&amp;Export-Package=org.springframework.*;org.aopalliance.*;version=${hyte.spring7.version};-noimport:=true&amp;Import-Package=org.springframework.asm.util;resolution:=optional,org.springframework.instrument;resolution:=optional,org.springframework.*;version=&quot;[${hyte.spring7.version},8)&quot;,org.apache.commons.logging;version=&quot;[1.2,2)&quot;,*;resolution:=optional</bundle>
+		<capability>hyte-spring7;provider:=hyte</capability>
+	</feature>
+
+	<!--
+		ActiveMQ 6.4 transports (ws, http) embed their own Jetty server built on Jetty ee11;
+		pax-web 11 runs ee10. Both sit on the same Jetty ${hyte.jetty.version} core bundles.
+	-->
+	<feature name="hyte-jetty-ee11" description="Jetty ${hyte.jetty.version} ee11 servlet and websocket server" version="${hyte.jetty.version}">
+		<feature>pax-web-jetty-websockets</feature>
+		<bundle start-level="30">mvn:org.eclipse.jetty.ee11/jetty-ee11-servlet/${hyte.jetty.version}</bundle>
+		<bundle start-level="30">mvn:org.eclipse.jetty.ee11/jetty-ee11-webapp/${hyte.jetty.version}</bundle>
+		<bundle start-level="30">mvn:org.eclipse.jetty.ee11.websocket/jetty-ee11-websocket-servlet/${hyte.jetty.version}</bundle>
+		<bundle start-level="30">mvn:org.eclipse.jetty.ee11.websocket/jetty-ee11-websocket-jetty-server/${hyte.jetty.version}</bundle>
+	</feature>
+
+	<feature name="hyte-activemq-client" description="HYTE ActiveMQ client (jakarta.jms)" version="${hyte.activemq.version}">
+		<feature version="${project.version}">hyte-jakarta-api</feature>
+		<feature version="${hyte.spring7.version}">hyte-spring7</feature>
 		<bundle>mvn:org.apache.commons/commons-pool2/${hyte.commons-pool2.version}</bundle>
-		<bundle>mvn:org.apache.activemq/activemq-osgi/${hyte.activemq.version}</bundle>	
+		<!-- mandatory on JDK 24+: activemq-osgi's META-INF/versions/24 supplemental manifest imports it -->
+		<bundle>mvn:org.jspecify/jspecify/${hyte.jspecify.version}</bundle>
+		<!-- upstream activemq-osgi with its JDK 21+ supplemental manifests fixed (bundles/activemq-osgi) -->
+		<bundle>mvn:io.hyte.platform/hyte-activemq-osgi/${project.version}</bundle>
 		<capability>activemq-client;provider:=hyte</capability>
 	</feature>
 
@@ -54,28 +101,28 @@
 	</feature>
 	-->
 	
-	<feature name="hyte-activemq-broker" description="HYTE ActiveMQ broker" version="${hyte.activemq.version}" start-level="50">
-		<feature>connector</feature>
-		<feature>http</feature>
+	<!--
+		No web console and no spring-web. Bundles are the ones activemq-osgi 6.4 actually imports
+		(xstream/jettison for STOMP/ws transformations, jackson, jasypt for encrypted config);
+		the 5.x-era velocity, activeio, commons-collections, aries-util and stax-api are gone.
+	-->
+	<feature name="hyte-activemq-broker" description="HYTE ActiveMQ broker (no web console)" version="${hyte.activemq.version}" start-level="50">
+		<feature>aries-blueprint</feature>
 		<feature>shell-compat</feature>
+		<feature version="${hyte.jetty.version}">hyte-jetty-ee11</feature>
 		<feature version="${hyte.activemq.version}">hyte-activemq-client</feature>
 		<bundle>mvn:org.apache.activemq/activemq-karaf/${hyte.activemq.version}</bundle>
-		<bundle dependency="true">mvn:commons-collections/commons-collections/${hyte.commons-collection.version}</bundle>
-		<bundle dependency="true">mvn:org.apache.commons/commons-lang3/${hyte.commons-lang3.version}</bundle>
-		<bundle dependency="true">mvn:commons-codec/commons-codec/${hyte.commons-codec.version}</bundle>
-		<bundle dependency="true">mvn:org.apache.servicemix.bundles/org.apache.servicemix.bundles.velocity/${hyte.smx.bundles.velocity.version}</bundle>
-		<bundle dependency="true">mvn:org.apache.servicemix.bundles/org.apache.servicemix.bundles.jasypt/${hyte.smx.bundles.jasypt.version}</bundle>
-		<bundle dependency="true">mvn:org.apache.servicemix.bundles/org.apache.servicemix.bundles.jasypt-spring31/${hyte.smx.bundles.jasypt-spring31.version}</bundle>
-		<bundle dependency="true">mvn:org.apache.servicemix.specs/org.apache.servicemix.specs.stax-api-1.0/${hyte.smx.specs.stax-api-1.0.version}</bundle>
-		<bundle dependency="true">mvn:org.apache.servicemix.bundles/org.apache.servicemix.bundles.xpp3/${hyte.smx.bundles.xpp3.version}</bundle>
-		<bundle dependency="true">mvn:org.apache.servicemix.bundles/org.apache.servicemix.bundles.xstream/${hyte.smx.bundles.xstream.version}</bundle>
-		<bundle dependency="true">mvn:org.apache.aries/org.apache.aries.util/${hyte.aries.util.version}</bundle>
-		<bundle dependency="true">mvn:org.apache.activemq/activeio-core/${hyte.activeio-core.version}</bundle>
-		<bundle dependency="true">mvn:org.codehaus.jettison/jettison/${hyte.jettison.version}</bundle>
-		<bundle dependency="true">mvn:com.fasterxml.jackson.core/jackson-core/${hyte.jackson.version}</bundle>
-		<bundle dependency="true">mvn:com.fasterxml.jackson.core/jackson-databind/${hyte.jackson.version}</bundle>
-		<bundle dependency="true">mvn:com.fasterxml.jackson.core/jackson-annotations/${hyte.jackson-annotations.version}</bundle>
+		<bundle>mvn:com.thoughtworks.xstream/xstream/${hyte.xstream.version}</bundle>
+		<!-- org.xmlpull provider for xstream's XML driver (upstream xmlpull has no OSGi manifest) -->
+		<bundle>mvn:org.apache.servicemix.bundles/org.apache.servicemix.bundles.xpp3/${hyte.smx.bundles.xpp3.version}</bundle>
+		<bundle>mvn:org.codehaus.jettison/jettison/${hyte.jettison.version}</bundle>
+		<bundle>mvn:com.fasterxml.jackson.core/jackson-core/${hyte.jackson.version}</bundle>
+		<bundle>mvn:com.fasterxml.jackson.core/jackson-databind/${hyte.jackson.version}</bundle>
+		<bundle>mvn:com.fasterxml.jackson.core/jackson-annotations/${hyte.jackson-annotations.version}</bundle>
 		<bundle>mvn:com.fasterxml.jackson.datatype/jackson-datatype-jsr310/${hyte.jackson.version}</bundle>
+		<bundle>mvn:org.apache.servicemix.bundles/org.apache.servicemix.bundles.jasypt/${hyte.smx.bundles.jasypt.version}</bundle>
+		<bundle>mvn:org.apache.servicemix.bundles/org.apache.servicemix.bundles.jasypt-spring31/${hyte.smx.bundles.jasypt-spring31.version}</bundle>
+		<bundle dependency="true">mvn:commons-codec/commons-codec/${hyte.commons-codec.version}</bundle>
 		<capability>activemq-broker;provider:=hyte</capability>
 	</feature>
 
