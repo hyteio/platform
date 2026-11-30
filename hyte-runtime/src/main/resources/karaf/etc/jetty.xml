@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!DOCTYPE Configure PUBLIC "-//Jetty//Configure//EN" "http://www.eclipse.org/jetty/configure_9_0.dtd">
+<!DOCTYPE Configure PUBLIC "-//Jetty//Configure//EN" "https://jetty.org/configure_10_0.dtd">
 <Configure id="Server" class="org.eclipse.jetty.server.Server">
 	<New id="httpConfig" class="org.eclipse.jetty.server.HttpConfiguration">
 		<Set name="secureScheme">https</Set>
@@ -23,7 +23,7 @@
     </Call>
     <Call name="addBean">
         <Arg>
-            <New class="org.eclipse.jetty.jaas.JAASLoginService">
+            <New class="org.eclipse.jetty.security.jaas.JAASLoginService">
                 <Set name="name">karaf</Set>
                 <Set name="loginModuleName">karaf</Set>
                 <Set name="roleClassNames">
@@ -36,7 +36,7 @@
     </Call>
     <Call name="addBean">
         <Arg>
-            <New class="org.eclipse.jetty.jaas.JAASLoginService">
+            <New class="org.eclipse.jetty.security.jaas.JAASLoginService">
                 <Set name="name">default</Set>
                 <Set name="loginModuleName">karaf</Set>
                 <Set name="roleClassNames">
