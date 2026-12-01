@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>io.hyte.platform</groupId>
+    <artifactId>camel-bundles</artifactId>
+    <version>4.5.0.hyte-26490-SNAPSHOT</version>
+  </parent>
+  <artifactId>hyte-camel-bean</artifactId>
+  <name>HYTE :: Platform :: Bundles :: Camel :: camel-bean</name>
+  <description>
+    Upstream camel-bean with one class replaced: BeanInfo is Camel ${hyte.camel.version}'s own source plus
+    camel-karaf's fix for bean method resolution on OSGi proxy classes (camel-karaf #565). Re-apply the
+    fix to the new upstream BeanInfo.java when hyte.camel.version changes.
+  </description>
+  <packaging>bundle</packaging>
+  <properties>
+    <hyte.camel.artifact>camel-bean</hyte.camel.artifact>
+    <!-- the patched class is compiled here; upstream's copy is shadowed (split-package merge-first) -->
+    <hyte.osgi.export>org.apache.camel.component.bean*;version=${hyte.camel.version};-noimport:=true,org.apache.camel.language.bean*;version=${hyte.camel.version};-noimport:=true</hyte.osgi.export>
+    <hyte.osgi.import>io.quarkus.arc;resolution:=optional,${hyte.camel.osgi.import.defaults}</hyte.osgi.import>
+    <hyte.camel.osgi.private>org.apache.camel.component.bean*,org.apache.camel.language.bean*</hyte.camel.osgi.private>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-bean</artifactId>
+      <version>${hyte.camel.version}</version>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.felix</groupId>
+        <artifactId>maven-bundle-plugin</artifactId>
+        <configuration>
+          <instructions>
+            <_fixupmessages>"Split package, multiple jars provide the same package:org/apache/camel/component/bean";is:=ignore</_fixupmessages>
+          </instructions>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

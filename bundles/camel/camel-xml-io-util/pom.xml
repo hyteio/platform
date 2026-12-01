@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>io.hyte.platform</groupId>
+    <artifactId>camel-bundles</artifactId>
+    <version>4.5.0.hyte-26490-SNAPSHOT</version>
+  </parent>
+  <artifactId>hyte-camel-xml-io-util</artifactId>
+  <name>HYTE :: Platform :: Bundles :: Camel :: camel-xml-io-util</name>
+  <packaging>bundle</packaging>
+  <properties>
+    <hyte.camel.artifact>camel-xml-io-util</hyte.camel.artifact>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-xml-io-util</artifactId>
+      <version>${hyte.camel.version}</version>
+      <!-- bundled into this artifact, never a transitive dependency of it. Provided, not optional:
+           maven-bundle-plugin turns imports from an optional dependency's own dependencies into
+           resolution:=optional (camel-jms would wire to no Spring/JMS at all) -->
+      <scope>provided</scope>
+      <exclusions>
+        <!-- other Camel jars are separate bundles: keep their packages off this bundle's classpath -->
+        <exclusion>
+          <groupId>org.apache.camel</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+  </dependencies>
+</project>

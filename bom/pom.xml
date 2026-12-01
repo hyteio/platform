@@ -49,13 +49,6 @@
 				<scope>import</scope>
 			</dependency>
 			<dependency>
-				<groupId>org.apache.camel.karaf</groupId>
-				<artifactId>camel-karaf-bom</artifactId>
-				<version>${hyte.camel.version}</version>
-				<type>pom</type>
-				<scope>import</scope>
-			</dependency>
-			<dependency>
 				<groupId>org.ow2.asm</groupId>
 				<artifactId>asm-bom</artifactId>
 				<version>${hyte.asm.version}</version>

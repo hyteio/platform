@@ -13,16 +13,21 @@
     <properties>
         <!-- frameworks -->
         <hyte.activemq.version>6.4.0</hyte.activemq.version>
-        <hyte.camel.version>3.22.4</hyte.camel.version>
+        <!-- upstream Camel jars, bundled by bundles/camel (camel-karaf has no ${hyte.camel.version} release yet) -->
+        <hyte.camel.version>4.23.0</hyte.camel.version>
+        <hyte.camel.osgi.range>[4.23,4.24)</hyte.camel.osgi.range>
         <hyte.cxf.version>4.2.4</hyte.cxf.version>
         <hyte.jetty.version>12.1.14</hyte.jetty.version>
         <hyte.karaf.version>4.5.0</hyte.karaf.version>
         <hyte.pax-url.version>3.0.3</hyte.pax-url.version>
+        <!-- legacy: only the unported sample still uses it (step 8 removes it) -->
         <hyte.spring.version>5.3.39</hyte.spring.version>
-        <hyte.spring.bundles.version>${hyte.spring.version}_2</hyte.spring.bundles.version>
-        <hyte.spring.feature.version>${hyte.spring.version}.2</hyte.spring.feature.version>
-        <!-- broker Spring line: upstream jars wrapped at install (hyte-spring7 feature); never spring-web -->
+        <!-- the platform's one Spring line (broker and Camel): upstream jars wrapped at install
+             (hyte-spring7, hyte-spring7-jms features); never spring-web -->
         <hyte.spring7.version>7.0.9</hyte.spring7.version>
+        <hyte.spring7.osgi.range>[7.0,8)</hyte.spring7.osgi.range>
+        <!-- Spring ${hyte.spring7.version}'s own micrometer-observation version (compile dependency of spring-context, spring-jms) -->
+        <hyte.micrometer.version>1.16.7</hyte.micrometer.version>
         <hyte.h2.version>2.5.250</hyte.h2.version>
         <!--
             Jakarta API set (fixed). Exactly one upstream jakarta.* API jar per spec, and a named
@@ -126,7 +131,6 @@
         <hyte.log4j2.version>2.24.3</hyte.log4j2.version>
         <hyte.slf4j.version>2.0.6</hyte.slf4j.version>
         <hyte.slf4j.version.range>[2,3)</hyte.slf4j.version.range>
-        <hyte.smx.bundles.aopalliance.version>1.0_6</hyte.smx.bundles.aopalliance.version>
         <hyte.smx.bundles.fastinfoset.version>1.2.18_1</hyte.smx.bundles.fastinfoset.version>
         <hyte.smx.bundles.jasypt.version>1.9.3_1</hyte.smx.bundles.jasypt.version>
         <hyte.smx.bundles.jasypt-spring31.version>1.9.3_1</hyte.smx.bundles.jasypt-spring31.version>
@@ -135,7 +139,6 @@
         <hyte.smx.bundles.javax-websocket-api>1.1_1</hyte.smx.bundles.javax-websocket-api>
         <hyte.smx.bundles.jaxb-runtime.version>2.3.2_2</hyte.smx.bundles.jaxb-runtime.version>
         <hyte.smx.bundles.jaxb-xjc.version>2.3.2_2</hyte.smx.bundles.jaxb-xjc.version>
-        <hyte.smx.bundles.spring.version>${hyte.spring.bundles.version}</hyte.smx.bundles.spring.version>
         <hyte.smx.bundles.velocity.version>1.7_6</hyte.smx.bundles.velocity.version>
         <hyte.smx.bundles.xerces.version>2.12.2_1</hyte.smx.bundles.xerces.version>
         <hyte.smx.bundles.xmlresolver.version>1.2_5</hyte.smx.bundles.xmlresolver.version>
@@ -155,7 +158,6 @@
         <hyte.stax2-api.version>4.3.2</hyte.stax2-api.version>
         <hyte.xmlschema-core.version>2.3.3</hyte.xmlschema-core.version>
         <hyte.woodstox-core.version>7.2.2</hyte.woodstox-core.version>
-        <hyte.woodstox-core-asl.version>4.4.1</hyte.woodstox-core-asl.version>
         <!-- OSGi Bundle defaults -->
         <hyte.osgi.version>${project.version}</hyte.osgi.version>
         <hyte.osgi.export />

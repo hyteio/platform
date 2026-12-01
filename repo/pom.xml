@@ -184,6 +184,11 @@
       <artifactId>jakarta.jws-api</artifactId>
       <version>${hyte.jakarta.jws-api.version}</version>
     </dependency>
+    <!-- hyte-model (step 8 removes it with the javax line) -->
+    <dependency>
+      <groupId>org.apache.servicemix.bundles</groupId>
+      <artifactId>org.apache.servicemix.bundles.jaxb-runtime</artifactId>
+    </dependency>
     <!-- End HYTE javax-api and model deps -->
     <!-- Merged dependencies -->
     <!-- Start Karaf+Jetty+Camel Jetty wants 2.5.0, Karaf+Camel want 2.9.0 -->
@@ -981,345 +986,297 @@
       </exclusions>
     </dependency>
     <!-- End ActiveMQ -->
-    <!-- Start Camel Deps -->
+    <!-- Start Camel deps: the Spring 7 JMS line (wrapped at install by hyte-spring7-jms) and Micrometer (hyte-spring7) -->
     <dependency>
-      <groupId>com.github.ben-manes.caffeine</groupId>
-      <artifactId>caffeine</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.codehaus.woodstox</groupId>
-      <artifactId>stax2-api</artifactId>
-      <version>${hyte.stax2-api.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.codehaus.woodstox</groupId>
-      <artifactId>woodstox-core-asl</artifactId>
-      <version>${hyte.woodstox-core-asl.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.bundles</groupId>
-      <artifactId>org.apache.servicemix.bundles.jaxb-runtime</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.bundles</groupId>
-      <artifactId>org.apache.servicemix.bundles.aopalliance</artifactId>
-      <version>${hyte.smx.bundles.aopalliance.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.bundles</groupId>
-      <artifactId>org.apache.servicemix.bundles.spring-core</artifactId>
-      <version>${hyte.smx.bundles.spring.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.bundles</groupId>
-      <artifactId>org.apache.servicemix.bundles.spring-expression</artifactId>
-      <version>${hyte.smx.bundles.spring.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.bundles</groupId>
-      <artifactId>org.apache.servicemix.bundles.spring-beans</artifactId>
-      <version>${hyte.smx.bundles.spring.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.bundles</groupId>
-      <artifactId>org.apache.servicemix.bundles.spring-aop</artifactId>
-      <version>${hyte.smx.bundles.spring.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.bundles</groupId>
-      <artifactId>org.apache.servicemix.bundles.spring-context</artifactId>
-      <version>${hyte.smx.bundles.spring.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.bundles</groupId>
-      <artifactId>org.apache.servicemix.bundles.spring-context-support</artifactId>
-      <version>${hyte.smx.bundles.spring.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.bundles</groupId>
-      <artifactId>org.apache.servicemix.bundles.spring-jms</artifactId>
-      <version>${hyte.smx.bundles.spring.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.bundles</groupId>
-      <artifactId>org.apache.servicemix.bundles.spring-tx</artifactId>
-      <version>${hyte.smx.bundles.spring.version}</version>
-    </dependency>
-    <!-- 
-		<dependency>
-			<groupId>org.ops4j.pax.cdi</groupId>
-			<artifactId>pax-cdi-features</artifactId>
-			<version>${hyte.pax-cdi.version}</version>
-			<type>xml</type>
-			<classifier>features</classifier>
-		</dependency>
-		 -->
-    <!--
-    <dependency>
-      <groupId>org.hibernate.validator</groupId>
-      <artifactId>hibernate-validator-osgi-karaf-features</artifactId>
-      <version>${hyte.hibernate.version}</version>
-      <type>xml</type>
-      <classifier>features</classifier>
-    </dependency>
-    <dependency>
-      <groupId>ca.uhn.hapi.fhir.karaf</groupId>
-      <artifactId>hapi-fhir</artifactId>
-      <version>${hyte.hapi-fhir.version}</version>
-      <type>xml</type>
-      <classifier>features</classifier>
-    </dependency>
-    -->
-    <!-- End Camel Deps -->
-    <!-- Start Camel -->
-    <dependency>
-      <groupId>org.apache.camel.karaf</groupId>
-      <artifactId>apache-camel</artifactId>
-      <version>${hyte.camel.version}</version>
-      <classifier>features</classifier>
-      <type>xml</type>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-api</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-base</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-base-engine</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-bean</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel.karaf</groupId>
-      <artifactId>camel-blueprint</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-browse</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-cloud</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-cluster</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel.karaf</groupId>
-      <artifactId>camel-commands-core</artifactId>
-    </dependency>
-	<dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-console</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-controlbus</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-core</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-core-catalog</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-core-engine</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-core-languages</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-core-model</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-core-processor</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-core-reifier</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-core-xml</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-dataformat</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-dataset</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-direct</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-directvm</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-endpointdsl</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-file</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-health</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-jms</artifactId>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-tx</artifactId>
+      <version>${hyte.spring7.version}</version>
       <exclusions>
         <exclusion>
-          <groupId>org.apache.geronimo.specs</groupId>
-          <artifactId>geronimo-jms_2.0_spec</artifactId>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
         </exclusion>
       </exclusions>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-language</artifactId>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-messaging</artifactId>
+      <version>${hyte.spring7.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-log</artifactId>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-jms</artifactId>
+      <version>${hyte.spring7.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-main</artifactId>
+      <groupId>io.micrometer</groupId>
+      <artifactId>micrometer-commons</artifactId>
+      <version>${hyte.micrometer.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-management</artifactId>
+      <groupId>io.micrometer</groupId>
+      <artifactId>micrometer-observation</artifactId>
+      <version>${hyte.micrometer.version}</version>
+    </dependency>
+    <!-- End Camel deps -->
+    <!-- Start Camel: upstream Camel jars bundled by bundles/camel (no camel-karaf features repository) -->
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-api</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-management-api</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-management-api</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-mock</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-util</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-ref</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-util-json</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-rest</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-support</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-saga</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-base</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-scheduler</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-base-engine</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-seda</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-management</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-spring</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-core-model</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-spring-xml</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-core-reifier</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-stub</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-core-processor</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-support</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-core-engine</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-timer</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-core-languages</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-tooling-model</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-core-osgi</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-util</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-core-catalog</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-util-json</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-console</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-validator</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-cluster</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-vm</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-health</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-xml-io-util</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-xml-io</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-xml-jaxb</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-xml-io-util</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-xml-jaxp</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-xml-jaxp</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-xpath</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-xml-jaxp-util</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel</groupId>
-      <artifactId>camel-xslt</artifactId>
-    </dependency>
-    <!-- camel + karaf + osgi -->
-    <!--
-    <dependency>
-      <groupId>org.apache.camel.karaf</groupId>
-      <artifactId>camel-bean-osgi</artifactId>
-      <version>${hyte.camel.version}</version>
-    </dependency>
-    -->
-    <dependency>
-      <groupId>org.apache.camel.karaf</groupId>
-      <artifactId>camel-core-osgi</artifactId>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-xml-jaxb</artifactId>
+      <version>${project.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.apache.camel.karaf</groupId>
-      <artifactId>camel-karaf-commands</artifactId>
-      <version>${hyte.camel.version}</version>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-tooling-model</artifactId>
+      <version>${project.version}</version>
     </dependency>
-    <!-- Hopefullly, not needed in 3.x 
-		<dependency>
-			<groupId>org.apache.camel</groupId>
-			<artifactId>camel-spring</artifactId>
-		</dependency>
-		-->
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-main</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-bean</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-browse</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-controlbus</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-dataformat</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-dataset</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-direct</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-file</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-language</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-log</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-mock</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-ref</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-rest</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-saga</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-scheduler</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-seda</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-stub</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-timer</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-validator</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-xpath</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-xslt</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-directvm</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-vm</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-karaf-shell</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-camel-jms</artifactId>
+      <version>${project.version}</version>
+    </dependency>
     <!-- End Camel -->
     <!-- Start Cxf deps (hyte-cxf-jaxrs, hyte-cxf-jackson) -->
     <dependency>

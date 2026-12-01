@@ -50,21 +50,42 @@
 	</feature>
 
 	<!--
-		Broker Spring line: the upstream Spring 7 jars (no OSGi metadata) wrapped at install time by
-		pax-url-wrap. Never spring-web. Unlike a bare wrap (every import optional and unversioned), the
-		instructions pin Spring-to-Spring imports to [${hyte.spring7.version},8) and make them mandatory, so
-		this line can never wire to another Spring line installed beside it (camel-karaf's Spring 6.2)
-		and a missing package fails resolution instead of failing later with NoClassDefFoundError.
+		The platform's one Spring line (ActiveMQ broker and camel-jms): the upstream Spring 7 jars (no
+		OSGi metadata) wrapped at install time by pax-url-wrap. Never spring-web. Unlike a bare wrap
+		(every import optional and unversioned), the instructions pin Spring-to-Spring imports to
+		[${hyte.spring7.version},8) and make them mandatory, so this line can never wire to another Spring
+		version installed beside it and a missing package fails resolution instead of failing later
+		with NoClassDefFoundError.
 		spring-core keeps upstream's Multi-Release: true (the merge preserves upstream manifest headers).
 	-->
 	<feature name="hyte-spring7" description="Spring Framework ${hyte.spring7.version} (core, beans, aop, expression, context)" version="${hyte.spring7.version}">
 		<feature prerequisite="true">wrap</feature>
-		<bundle start-level="30">wrap:mvn:org.springframework/spring-core/${hyte.spring7.version}$Bundle-SymbolicName=org.springframework.spring-core&amp;Bundle-Version=${hyte.spring7.version}&amp;Export-Package=org.springframework.*;org.aopalliance.*;version=${hyte.spring7.version};-noimport:=true&amp;Import-Package=org.springframework.asm.util;resolution:=optional,org.springframework.instrument;resolution:=optional,org.springframework.*;version=&quot;[${hyte.spring7.version},8)&quot;,org.apache.commons.logging;version=&quot;[1.2,2)&quot;,*;resolution:=optional</bundle>
-		<bundle start-level="30">wrap:mvn:org.springframework/spring-expression/${hyte.spring7.version}$Bundle-SymbolicName=org.springframework.spring-expression&amp;Bundle-Version=${hyte.spring7.version}&amp;Export-Package=org.springframework.*;org.aopalliance.*;version=${hyte.spring7.version};-noimport:=true&amp;Import-Package=org.springframework.asm.util;resolution:=optional,org.springframework.instrument;resolution:=optional,org.springframework.*;version=&quot;[${hyte.spring7.version},8)&quot;,org.apache.commons.logging;version=&quot;[1.2,2)&quot;,*;resolution:=optional</bundle>
-		<bundle start-level="30">wrap:mvn:org.springframework/spring-beans/${hyte.spring7.version}$Bundle-SymbolicName=org.springframework.spring-beans&amp;Bundle-Version=${hyte.spring7.version}&amp;Export-Package=org.springframework.*;org.aopalliance.*;version=${hyte.spring7.version};-noimport:=true&amp;Import-Package=org.springframework.asm.util;resolution:=optional,org.springframework.instrument;resolution:=optional,org.springframework.*;version=&quot;[${hyte.spring7.version},8)&quot;,org.apache.commons.logging;version=&quot;[1.2,2)&quot;,*;resolution:=optional</bundle>
-		<bundle start-level="30">wrap:mvn:org.springframework/spring-aop/${hyte.spring7.version}$Bundle-SymbolicName=org.springframework.spring-aop&amp;Bundle-Version=${hyte.spring7.version}&amp;Export-Package=org.springframework.*;org.aopalliance.*;version=${hyte.spring7.version};-noimport:=true&amp;Import-Package=org.springframework.asm.util;resolution:=optional,org.springframework.instrument;resolution:=optional,org.springframework.*;version=&quot;[${hyte.spring7.version},8)&quot;,org.apache.commons.logging;version=&quot;[1.2,2)&quot;,*;resolution:=optional</bundle>
-		<bundle start-level="30">wrap:mvn:org.springframework/spring-context/${hyte.spring7.version}$Bundle-SymbolicName=org.springframework.spring-context&amp;Bundle-Version=${hyte.spring7.version}&amp;Export-Package=org.springframework.*;org.aopalliance.*;version=${hyte.spring7.version};-noimport:=true&amp;Import-Package=org.springframework.asm.util;resolution:=optional,org.springframework.instrument;resolution:=optional,org.springframework.*;version=&quot;[${hyte.spring7.version},8)&quot;,org.apache.commons.logging;version=&quot;[1.2,2)&quot;,*;resolution:=optional</bundle>
+		<!-- Micrometer Observation: a compile (mandatory) dependency of spring-context and spring-jms
+		     upstream, imported as mandatory below; jspecify is a mandatory import of micrometer-commons -->
+		<bundle start-level="30">mvn:org.jspecify/jspecify/${hyte.jspecify.version}</bundle>
+		<bundle start-level="30">mvn:io.micrometer/micrometer-commons/${hyte.micrometer.version}</bundle>
+		<bundle start-level="30">mvn:io.micrometer/micrometer-observation/${hyte.micrometer.version}</bundle>
+		<bundle start-level="30">wrap:mvn:org.springframework/spring-core/${hyte.spring7.version}$Bundle-SymbolicName=org.springframework.spring-core&amp;Bundle-Version=${hyte.spring7.version}&amp;Export-Package=org.springframework.*;org.aopalliance.*;version=${hyte.spring7.version};-noimport:=true&amp;Import-Package=org.springframework.asm.util;resolution:=optional,org.springframework.instrument;resolution:=optional,org.springframework.*;version=&quot;[${hyte.spring7.version},8)&quot;,io.micrometer.observation*;version=&quot;[1.16,2)&quot;,io.micrometer.common*;version=&quot;[1.16,2)&quot;,org.apache.commons.logging;version=&quot;[1.2,2)&quot;,*;resolution:=optional</bundle>
+		<bundle start-level="30">wrap:mvn:org.springframework/spring-expression/${hyte.spring7.version}$Bundle-SymbolicName=org.springframework.spring-expression&amp;Bundle-Version=${hyte.spring7.version}&amp;Export-Package=org.springframework.*;org.aopalliance.*;version=${hyte.spring7.version};-noimport:=true&amp;Import-Package=org.springframework.asm.util;resolution:=optional,org.springframework.instrument;resolution:=optional,org.springframework.*;version=&quot;[${hyte.spring7.version},8)&quot;,io.micrometer.observation*;version=&quot;[1.16,2)&quot;,io.micrometer.common*;version=&quot;[1.16,2)&quot;,org.apache.commons.logging;version=&quot;[1.2,2)&quot;,*;resolution:=optional</bundle>
+		<bundle start-level="30">wrap:mvn:org.springframework/spring-beans/${hyte.spring7.version}$Bundle-SymbolicName=org.springframework.spring-beans&amp;Bundle-Version=${hyte.spring7.version}&amp;Export-Package=org.springframework.*;org.aopalliance.*;version=${hyte.spring7.version};-noimport:=true&amp;Import-Package=org.springframework.asm.util;resolution:=optional,org.springframework.instrument;resolution:=optional,org.springframework.*;version=&quot;[${hyte.spring7.version},8)&quot;,io.micrometer.observation*;version=&quot;[1.16,2)&quot;,io.micrometer.common*;version=&quot;[1.16,2)&quot;,org.apache.commons.logging;version=&quot;[1.2,2)&quot;,*;resolution:=optional</bundle>
+		<bundle start-level="30">wrap:mvn:org.springframework/spring-aop/${hyte.spring7.version}$Bundle-SymbolicName=org.springframework.spring-aop&amp;Bundle-Version=${hyte.spring7.version}&amp;Export-Package=org.springframework.*;org.aopalliance.*;version=${hyte.spring7.version};-noimport:=true&amp;Import-Package=org.springframework.asm.util;resolution:=optional,org.springframework.instrument;resolution:=optional,org.springframework.*;version=&quot;[${hyte.spring7.version},8)&quot;,io.micrometer.observation*;version=&quot;[1.16,2)&quot;,io.micrometer.common*;version=&quot;[1.16,2)&quot;,org.apache.commons.logging;version=&quot;[1.2,2)&quot;,*;resolution:=optional</bundle>
+		<bundle start-level="30">wrap:mvn:org.springframework/spring-context/${hyte.spring7.version}$Bundle-SymbolicName=org.springframework.spring-context&amp;Bundle-Version=${hyte.spring7.version}&amp;Export-Package=org.springframework.*;org.aopalliance.*;version=${hyte.spring7.version};-noimport:=true&amp;Import-Package=org.springframework.asm.util;resolution:=optional,org.springframework.instrument;resolution:=optional,org.springframework.*;version=&quot;[${hyte.spring7.version},8)&quot;,io.micrometer.observation*;version=&quot;[1.16,2)&quot;,io.micrometer.common*;version=&quot;[1.16,2)&quot;,org.apache.commons.logging;version=&quot;[1.2,2)&quot;,*;resolution:=optional</bundle>
 		<capability>hyte-spring7;provider:=hyte</capability>
+	</feature>
+
+	<!--
+		Spring JMS on the same Spring 7 line, for camel-jms. spring-messaging is in because spring-jms
+		classes reference it and the strict instructions make every Spring-to-Spring import mandatory;
+		the one exception is org.springframework.oxm (only the optional Marshalling message converters
+		use it), so spring-oxm is not installed.
+	-->
+	<feature name="hyte-spring7-jms" description="Spring Framework ${hyte.spring7.version} (tx, messaging, jms)" version="${hyte.spring7.version}">
+		<feature version="${project.version}">hyte-jakarta-api</feature>
+		<feature version="${hyte.spring7.version}">hyte-spring7</feature>
+		<bundle start-level="30">wrap:mvn:org.springframework/spring-tx/${hyte.spring7.version}$Bundle-SymbolicName=org.springframework.spring-tx&amp;Bundle-Version=${hyte.spring7.version}&amp;Export-Package=org.springframework.*;org.aopalliance.*;version=${hyte.spring7.version};-noimport:=true&amp;Import-Package=org.springframework.asm.util;resolution:=optional,org.springframework.instrument;resolution:=optional,org.springframework.*;version=&quot;[${hyte.spring7.version},8)&quot;,io.micrometer.observation*;version=&quot;[1.16,2)&quot;,io.micrometer.common*;version=&quot;[1.16,2)&quot;,org.apache.commons.logging;version=&quot;[1.2,2)&quot;,*;resolution:=optional</bundle>
+		<bundle start-level="30">wrap:mvn:org.springframework/spring-messaging/${hyte.spring7.version}$Bundle-SymbolicName=org.springframework.spring-messaging&amp;Bundle-Version=${hyte.spring7.version}&amp;Export-Package=org.springframework.*;org.aopalliance.*;version=${hyte.spring7.version};-noimport:=true&amp;Import-Package=org.springframework.asm.util;resolution:=optional,org.springframework.oxm;resolution:=optional,org.springframework.instrument;resolution:=optional,org.springframework.*;version=&quot;[${hyte.spring7.version},8)&quot;,io.micrometer.observation*;version=&quot;[1.16,2)&quot;,io.micrometer.common*;version=&quot;[1.16,2)&quot;,org.apache.commons.logging;version=&quot;[1.2,2)&quot;,*;resolution:=optional</bundle>
+		<bundle start-level="30">wrap:mvn:org.springframework/spring-jms/${hyte.spring7.version}$Bundle-SymbolicName=org.springframework.spring-jms&amp;Bundle-Version=${hyte.spring7.version}&amp;Export-Package=org.springframework.*;org.aopalliance.*;version=${hyte.spring7.version};-noimport:=true&amp;Import-Package=org.springframework.asm.util;resolution:=optional,org.springframework.oxm;resolution:=optional,org.springframework.instrument;resolution:=optional,org.springframework.*;version=&quot;[${hyte.spring7.version},8)&quot;,io.micrometer.observation*;version=&quot;[1.16,2)&quot;,io.micrometer.common*;version=&quot;[1.16,2)&quot;,org.apache.commons.logging;version=&quot;[1.2,2)&quot;,*;resolution:=optional</bundle>
+		<capability>hyte-spring7-jms;provider:=hyte</capability>
 	</feature>
 
 	<!--
@@ -90,20 +111,6 @@
 		<capability>activemq-client;provider:=hyte</capability>
 	</feature>
 
-  <!-- REMOVED in 5.17.x
-	<feature name="hyte-activemq-camel" version="${hyte.activemq.version}">
-		<feature dependency="true" prerequisite="true" version="${hyte.pax-url.version}">wrap</feature>
-		<feature>hyte-activemq-client</feature>
-		<feature version="[3.11,4)">camel</feature>
-		<feature version="[3.11,4)">hyte-camel-jms</feature>
-		<feature version="[3.11,4)">camel-spring</feature>
-		<feature version="[3.11,4)">camel-blueprint</feature>
-		-->
-		<!-- bundle>wrap:mvn:org.apache.activemq/activemq-camel/${hyte.activemq.version}$overwrite=merge&amp;Import-Package=javax.jms;version=&quot;[2,3)&quot;,*</bundle  -->
-		<!--
-		<capability>activemq-camel;provider:=hyte</capability>
-	</feature>
-	-->
 	
 	<!--
 		No web console and no spring-web. Bundles are the ones activemq-osgi 6.4 actually imports
@@ -130,21 +137,80 @@
 		<capability>activemq-broker;provider:=hyte</capability>
 	</feature>
 
-	<feature name="hyte-spring-jms" version="${hyte.smx.bundles.spring.version}">
-		<feature version="${hyte.spring.feature.version}">spring-tx</feature>
-		<bundle start-level="10">mvn:org.apache.geronimo.specs/geronimo-jta_1.1_spec/${hyte.geronimo-jta_1.1_spec.version}</bundle>
-  		<bundle start-level="30">mvn:org.apache.servicemix.bundles/org.apache.servicemix.bundles.spring-jms/${hyte.smx.bundles.spring.version}</bundle>
-  		<capability>spring-jms;provider:=hyte</capability>
+	<!--
+		Apache Camel ${hyte.camel.version} from HYTE-built bundles (bundles/camel): camel-karaf has no
+		${hyte.camel.version} release. Feature names, contents and bundle symbolic names follow
+		camel-karaf so its features can replace these once it does. Not provided: camel-blueprint
+		(not built; may be dropped, since HYTE wiring is moving to SCR) and every Camel component the
+		platform does not use. A CamelContext started from SCR is an OsgiDefaultCamelContext; add an
+		OsgiCamelContextPublisher event notifier to publish it for the camel:* commands.
+	-->
+	<feature name="camel-core" description="Apache Camel ${hyte.camel.version} core" version="${hyte.camel.version}" start-level="50">
+		<feature version="${project.version}">hyte-jakarta-api</feature>
+		<!-- mandatory import of camel-api -->
+		<bundle dependency="true">mvn:org.jspecify/jspecify/${hyte.jspecify.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-api/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-management-api/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-util/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-util-json/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-support/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-base/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-base-engine/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-management/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-core-model/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-core-reifier/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-core-processor/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-core-engine/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-core-languages/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-core-osgi/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-core-catalog/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-console/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-cluster/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-health/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-xml-io/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-xml-io-util/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-xml-jaxp/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-xml-jaxp-util/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-xml-jaxb/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-tooling-model/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-main/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-bean/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-browse/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-controlbus/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-dataformat/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-dataset/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-direct/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-file/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-language/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-log/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-mock/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-ref/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-rest/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-saga/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-scheduler/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-seda/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-stub/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-timer/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-validator/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-xpath/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-xslt/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-directvm/${project.version}</bundle>
+		<bundle>mvn:io.hyte.platform/hyte-camel-vm/${project.version}</bundle>
+		<conditional>
+			<condition>shell</condition>
+			<bundle>mvn:io.hyte.platform/hyte-camel-karaf-shell/${project.version}</bundle>
+		</conditional>
+		<capability>camel-core;provider:=hyte</capability>
 	</feature>
-	
-	<feature name="hyte-camel-jms" version="${hyte.camel.version}">
+
+	<feature name="camel" description="Apache Camel ${hyte.camel.version}" version="${hyte.camel.version}" start-level="50">
 		<feature version="${hyte.camel.version}">camel-core</feature>
-		<feature version="${hyte.spring.feature.version}">spring</feature>
-		<feature version="${hyte.spring.feature.version}">hyte-spring-jms</feature>
-		<bundle start-level="10">mvn:org.apache.geronimo.specs/geronimo-jta_1.1_spec/${hyte.geronimo-jta_1.1_spec.version}</bundle>
-		<bundle dependency='true'>mvn:org.apache.commons/commons-pool2/${hyte.commons-pool2.version}</bundle>
-		<!-- mvn:org.apache.geronimo.specs/geronimo-jms_2.0_spec/1.0-alpha-2 -->
-		<bundle>mvn:org.apache.camel/camel-jms/${hyte.camel.version}</bundle>
+	</feature>
+
+	<feature name="camel-jms" description="Apache Camel ${hyte.camel.version} JMS on Spring ${hyte.spring7.version}" version="${hyte.camel.version}" start-level="50">
+		<feature version="${hyte.camel.version}">camel-core</feature>
+		<feature version="${hyte.spring7.version}">hyte-spring7-jms</feature>
+		<bundle>mvn:io.hyte.platform/hyte-camel-jms/${project.version}</bundle>
 		<capability>camel-jms;provider:=hyte</capability>
 	</feature>
 	
