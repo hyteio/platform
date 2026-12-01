@@ -604,6 +604,19 @@
       <artifactId>jasypt</artifactId>
       <version>${hyte.jasypt.version}</version>
     </dependency>
+    <!-- karaf jasypt-encryption feature: a conditional bundle (wrap:, condition "spring") is still
+         downloaded when the feature resolves, so the offline repo must ship it -->
+    <dependency>
+      <groupId>org.jasypt</groupId>
+      <artifactId>jasypt-spring31</artifactId>
+      <version>${hyte.jasypt.version}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
     <!-- End Jetty -->
     <!-- Start ActiveMQ Deps -->
     <!--
@@ -650,6 +663,11 @@
     <dependency>
       <groupId>org.apache.karaf.jaas.blueprint</groupId>
       <artifactId>org.apache.karaf.jaas.blueprint.jasypt</artifactId>
+    </dependency>
+    <!-- karaf jaas-deployer feature (hyte-console boot list) -->
+    <dependency>
+      <groupId>org.apache.karaf.jaas.blueprint</groupId>
+      <artifactId>org.apache.karaf.jaas.blueprint.config</artifactId>
     </dependency>
     <!-- End ActiveMQ Deps -->
     <dependency>

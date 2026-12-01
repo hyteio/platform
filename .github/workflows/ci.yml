@@ -1,0 +1,30 @@
+# Every push to any branch: build, unit tests, and the distribution ITs on Ubuntu against the
+# blocking JDK set (.github/jdk-matrix.json). Pull requests from branches of this repository get
+# these checks from the push run on their head commit; pull requests from forks run here too.
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-and-test:
+    # skip: pushes that end with the release plugin's commits (the release workflow tested that
+    # commit before releasing it), and same-repository pull requests (the push run covers them)
+    if: >-
+      (github.event_name == 'push'
+        && !startsWith(github.event.head_commit.message, '[maven-release-plugin]'))
+      || (github.event_name == 'pull_request'
+        && github.event.pull_request.head.repo.full_name != github.repository)
+    uses: ./.github/workflows/build-and-test.yml
+    with:
+      unit-tests: true
+      integration-tests: true

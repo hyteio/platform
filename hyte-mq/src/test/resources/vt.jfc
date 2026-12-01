@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration version="2.0" label="hyte-vt" description="virtual-thread gate: every pin recorded (0 ms threshold)">
+  <event name="jdk.VirtualThreadStart"><setting name="enabled">true</setting><setting name="stackTrace">false</setting></event>
+  <event name="jdk.VirtualThreadEnd"><setting name="enabled">true</setting><setting name="stackTrace">false</setting></event>
+  <event name="jdk.VirtualThreadPinned"><setting name="enabled">true</setting><setting name="stackTrace">true</setting><setting name="threshold">0 ms</setting></event>
+  <event name="jdk.VirtualThreadSubmitFailed"><setting name="enabled">true</setting><setting name="stackTrace">true</setting></event>
+</configuration>

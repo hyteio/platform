@@ -17,7 +17,7 @@ import io.hyte.platform.sample.SampleServer;
  * in-container on hyte-rest and camel-jms, and again from this JVM (CXF on Jetty) with the JMS leg
  * pointed at the distribution's broker over tcp://.
  */
-public class HyteMqDistroSampleIT extends DistroTestSupport {
+public class HYTEMqDistroSampleIT extends DistroTestSupport {
 
     @Test
     public void sampleFlowAgainstAssembledDistribution() throws Exception {

@@ -27,7 +27,7 @@ import org.slf4j.LoggerFactory;
 
 import com.fasterxml.jackson.jakarta.rs.json.JacksonJsonProvider;
 
-import io.hyte.platform.sample.HyteJackson;
+import io.hyte.platform.sample.HYTEJackson;
 import io.hyte.platform.sample.SampleResource;
 import io.hyte.platform.sample.SampleResponder;
 
@@ -107,7 +107,7 @@ public class SampleContainer {
         providerProps.put("hyte.rest.provider", PROVIDER);
         providerRegistration = context.registerService(
                 new String[] {MessageBodyReader.class.getName(), MessageBodyWriter.class.getName()},
-                new JacksonJsonProvider(HyteJackson.newObjectMapper()), providerProps);
+                new JacksonJsonProvider(HYTEJackson.newObjectMapper()), providerProps);
         LOG.info("HYTE sample wired: broker {}, database {}", config.brokerUrl(), dataSource.getURL());
     }
 

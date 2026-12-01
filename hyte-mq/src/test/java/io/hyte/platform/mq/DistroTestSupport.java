@@ -17,7 +17,8 @@ import org.junit.After;
  * unpack, broker provisioning (the post-install xbean + server-factory cfg mechanism the HYTE
  * console uses), sample-bundle hot deploy (with its hyte-rest endpoint configuration and, where the
  * distribution does not ship it, the h2 test fixture),
- * start/stop lifecycle with a pkill fallback, and the readiness/diagnostic helpers.
+ * start/stop lifecycle with a hard-kill fallback, the container JDK ({@code hyte.it.java.home}), unix
+ * and Windows scripts, and the readiness/diagnostic helpers.
  */
 abstract class DistroTestSupport {
 
@@ -26,43 +27,218 @@ abstract class DistroTestSupport {
     /** This line builds and tests on JDK 25 (Karaf 4.5 removed the Subject.getSubject calls JDK 24+ rejects, JEP 486). */
     protected static final int MIN_SUPPORTED_JAVA = 25;
 
-    protected void assumeSupportedJava() {
-        int javaMajor = javaMajorVersion();
-        if (javaMajor < MIN_SUPPORTED_JAVA) {
-            System.err.println("WARNING: skipping " + getClass().getSimpleName() + " -- the build JVM is Java "
-                    + javaMajor + "; the distribution integration tests run on Java " + MIN_SUPPORTED_JAVA + "+.");
+    /** Windows runs the win64 zip and its .bat scripts; everything else the unix tarball. */
+    protected static final boolean WINDOWS =
+            System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).startsWith("windows");
+
+    /**
+     * The JDK the DISTRIBUTION runs on: {@code hyte.it.java.home} when set (the CI matrix runs the
+     * container on JDK N while Maven stays on the build JDK), else the JVM running the tests.
+     */
+    protected static Path containerJavaHome() {
+        String configured = System.getProperty("hyte.it.java.home", "").trim();
+        return Path.of(configured.isEmpty() ? System.getProperty("java.home") : configured);
+    }
+
+    /** A tool (jcmd, jstack) from the container's JDK, so it can attach to the container JVM. */
+    protected static Path jdkTool(String tool) {
+        return containerJavaHome().resolve("bin").resolve(WINDOWS ? tool + ".exe" : tool);
+    }
+
+    /** The container JDK's major version, from its {@code release} file (JAVA_VERSION="25.0.5"). */
+    protected static int containerJavaMajor() throws IOException {
+        Path release = containerJavaHome().resolve("release");
+        if (!Files.isRegularFile(release)) {
+            throw new AssertionError("not a JDK home (no release file): " + containerJavaHome());
         }
-        org.junit.Assume.assumeTrue("build JVM Java " + javaMajor + " < " + MIN_SUPPORTED_JAVA,
-                javaMajor >= MIN_SUPPORTED_JAVA);
+        for (String line : Files.readAllLines(release, StandardCharsets.UTF_8)) {
+            if (line.startsWith("JAVA_VERSION=")) {
+                String version = line.substring("JAVA_VERSION=".length()).replace("\"", "").trim();
+                String[] parts = version.split("[.+-]");
+                return Integer.parseInt(parts[0].equals("1") && parts.length > 1 ? parts[1] : parts[0]);
+            }
+        }
+        throw new AssertionError("no JAVA_VERSION in " + release);
+    }
+
+    /**
+     * Skips when the default container JDK (the test JVM) is older than {@code hyte.it.java.min}
+     * (default {@value #MIN_SUPPORTED_JAVA}); FAILS when an explicitly requested
+     * {@code hyte.it.java.home} is, so a mis-set CI matrix cell never passes by skipping.
+     */
+    protected void assumeSupportedJava() throws IOException {
+        int min = Integer.getInteger("hyte.it.java.min", MIN_SUPPORTED_JAVA);
+        int javaMajor = containerJavaMajor();
+        if (javaMajor >= min) {
+            return;
+        }
+        if (!System.getProperty("hyte.it.java.home", "").isBlank()) {
+            throw new AssertionError("hyte.it.java.home " + containerJavaHome() + " is Java " + javaMajor
+                    + "; the distribution integration tests need Java " + min + "+");
+        }
+        System.err.println("WARNING: skipping " + getClass().getSimpleName() + " -- the test JVM is Java "
+                + javaMajor + "; the distribution integration tests run on Java " + min + "+.");
+        org.junit.Assume.assumeTrue("container JDK Java " + javaMajor + " < " + min, false);
     }
 
     protected void unpackDistro(Path workDir) throws Exception {
-        unpackDistro(workDir, "hyte.mq.tarball");
+        unpackDistro(workDir, "hyte.mq");
     }
 
-    protected void unpackDistro(Path workDir, String tarballSysprop) throws Exception {
-        Path tarball = Path.of(System.getProperty(tarballSysprop));
-        if (!Files.isRegularFile(tarball)) {
-            throw new AssertionError("distribution tarball not found (run after package): " + tarball);
+    /**
+     * @param distribution the system-property prefix of the distribution archives:
+     *        {@code <distribution>.tarball} (unix) and {@code <distribution>.zip} (Windows)
+     */
+    protected void unpackDistro(Path workDir, String distribution) throws Exception {
+        Path archive = Path.of(System.getProperty(distribution + (WINDOWS ? ".zip" : ".tarball")));
+        if (!Files.isRegularFile(archive)) {
+            throw new AssertionError("distribution archive not found (run after package): " + archive);
         }
         deleteRecursively(workDir);
         Files.createDirectories(workDir);
-        run(workDir.toFile(), Map.of(), "tar", "-xzf", tarball.toString());
+        if (WINDOWS) {
+            unzip(archive, workDir);
+        } else {
+            run(workDir.toFile(), Map.of(), "tar", "-xzf", archive.toString());
+        }
         try (var dirs = Files.list(workDir)) {
             distroHome = dirs.filter(Files::isDirectory).findFirst()
                     .orElseThrow(() -> new AssertionError("no distribution directory unpacked"));
         }
+        installOfflineMavenConfig();
+    }
+
+    private static void unzip(Path archive, Path targetDir) throws IOException {
+        Path root = targetDir.toAbsolutePath().normalize();
+        try (java.util.zip.ZipInputStream zip = new java.util.zip.ZipInputStream(Files.newInputStream(archive))) {
+            for (java.util.zip.ZipEntry entry; (entry = zip.getNextEntry()) != null; ) {
+                Path target = root.resolve(entry.getName()).normalize();
+                if (!target.startsWith(root)) {
+                    throw new AssertionError("zip entry outside the target directory: " + entry.getName());
+                }
+                if (entry.isDirectory()) {
+                    Files.createDirectories(target);
+                } else {
+                    Files.createDirectories(target.getParent());
+                    Files.copy(zip, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        }
+    }
+
+    /** A distribution script: {@code bin/<name>} on unix, {@code bin\<name>.bat} through cmd.exe on Windows. */
+    protected java.util.List<String> scriptCommand(String name, String... args) {
+        java.util.List<String> command = new java.util.ArrayList<>();
+        if (WINDOWS) {
+            command.add("cmd.exe");
+            command.add("/c");
+        }
+        command.add(distroHome.resolve("bin").resolve(WINDOWS ? name + ".bat" : name).toString());
+        command.addAll(java.util.List.of(args));
+        return command;
+    }
+
+    /**
+     * Reports the JDK the running container is on, and asserts it is the requested one
+     * ({@link #containerJavaHome}), so a CI matrix cell cannot pass on the wrong JDK.
+     */
+    protected void assertContainerJdk() throws Exception {
+        String javaHome = karafClient("system:property java.home").trim();
+        String version = karafClient("system:property java.version").trim();
+        String vendor = karafClient("system:property java.vendor").trim();
+        System.out.println("container JDK: " + vendor + " " + version + " (" + javaHome + ")");
+        if (!Path.of(javaHome).toRealPath().equals(containerJavaHome().toRealPath())) {
+            throw new AssertionError("the container runs on " + javaHome + ", not the requested JDK "
+                    + containerJavaHome());
+        }
+    }
+
+    /**
+     * Every distribution IT boots OFFLINE: no remote repositories, an offline settings file and an
+     * isolated local repository (data/mvn-local-repo-cache). A feature that needs an artifact the
+     * distribution does not ship then fails the boot, instead of resolving quietly from ~/.m2 or the
+     * network (see {@link #assertOfflineBoot}).
+     */
+    protected void installOfflineMavenConfig() throws IOException {
+        copyTestResource("etc/org.ops4j.pax.url.mvn.cfg-offline", distroHome.resolve("etc/org.ops4j.pax.url.mvn.cfg"));
+        copyTestResource("etc/settings.xml", distroHome.resolve("etc/settings.xml"));
+    }
+
+    /** Where the offline config points pax-url's local repository: anything here was fetched, not shipped. */
+    protected static final String OFFLINE_LOCAL_REPO = "data/mvn-local-repo-cache";
+
+    protected static void copyTestResource(String resource, Path target) throws IOException {
+        try (java.io.InputStream in = DistroTestSupport.class.getClassLoader().getResourceAsStream(resource)) {
+            if (in == null) {
+                throw new AssertionError("test resource not found: " + resource);
+            }
+            Files.copy(in, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    /**
+     * Appends JVM options for the CONTAINER JVM only. bin/setenv overwrites an environment value, so
+     * the options go into it; but bin/client sources it too, so they are guarded to bin/karaf (a
+     * client JVM would otherwise start its own JFR recording onto the container's file).
+     */
+    protected void appendJavaOpts(String options) throws IOException {
+        if (WINDOWS) {
+            // KARAF_SCRIPT carries its quotes ("start.bat"); start.bat launches karaf.bat, which
+            // inherits it, so the container JVM sees start.bat or karaf.bat
+            Files.writeString(distroHome.resolve("bin/setenv.bat"),
+                    "\r\nset HYTE_IT_SCRIPT=%KARAF_SCRIPT:\"=%\r\n"
+                            + "if /I \"%HYTE_IT_SCRIPT%\" == \"start.bat\" set \"EXTRA_JAVA_OPTS=%EXTRA_JAVA_OPTS% " + options + "\"\r\n"
+                            + "if /I \"%HYTE_IT_SCRIPT%\" == \"karaf.bat\" set \"EXTRA_JAVA_OPTS=%EXTRA_JAVA_OPTS% " + options + "\"\r\n",
+                    StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.APPEND);
+            return;
+        }
+        Files.writeString(distroHome.resolve("bin/setenv"),
+                "\nif [ \"$(basename \"$0\")\" = \"karaf\" ]; then\n"
+                        + "    export EXTRA_JAVA_OPTS=\"$EXTRA_JAVA_OPTS " + options + "\"\nfi\n",
+                StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.APPEND);
+    }
+
+    /**
+     * Runs a karaf shell command over SSH with bin/client as the distribution's default admin user
+     * (the HYTE users.properties overlay) and returns its output.
+     */
+    protected String karafClient(String command) throws Exception {
+        ProcessBuilder builder = new ProcessBuilder(scriptCommand("client",
+                "-a", String.valueOf(SSH_PORT), "-u", "admin", "-p", "admin", "-r", "15", "-d", "2", command))
+                .directory(distroHome.toFile());
+        builder.environment().put("JAVA_HOME", containerJavaHome().toString());
+        // isolated user.home: the SSH client otherwise reads the developer's ~/.ssh/config (and
+        // known_hosts), and fails on what it cannot parse (e.g. "Match" sections)
+        Path clientHome = Files.createDirectories(distroHome.resolve("data/it-client-home"));
+        builder.environment().put("KARAF_OPTS", "-Duser.home=" + clientHome);
+        // stdout is the command's output; stderr carries client-side noise (host-key and JDK
+        // native-access warnings) and is kept only for the failure message
+        Path stderr = clientHome.resolve("stderr.txt");
+        builder.redirectError(stderr.toFile());
+        Process client = builder.start();
+        String output = new String(client.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        if (!client.waitFor(120, java.util.concurrent.TimeUnit.SECONDS) || client.exitValue() != 0) {
+            throw new AssertionError("bin/client '" + command + "' failed:\n" + head(output)
+                    + "\nstderr:\n" + head(Files.readString(stderr, StandardCharsets.UTF_8)));
+        }
+        return output;
     }
 
     /** Provisions a broker post-install: xbean XML + org.apache.activemq.server-*.cfg factory config. */
     protected void writeBrokerConfig(String brokerName, String transportConnectors) throws IOException {
+        writeBrokerConfig(brokerName, transportConnectors, "");
+    }
+
+    /** @param brokerAttributes extra {@code <broker>} attributes, e.g. {@code virtualThreadTaskRunner="true"} */
+    protected void writeBrokerConfig(String brokerName, String transportConnectors, String brokerAttributes)
+            throws IOException {
         String brokerXml = String.join("\n",
                 "<beans xmlns=\"http://www.springframework.org/schema/beans\"",
                 "       xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"",
                 "       xsi:schemaLocation=\"http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd",
                 "       http://activemq.apache.org/schema/core http://activemq.apache.org/schema/core/activemq-core.xsd\">",
                 "    <broker xmlns=\"http://activemq.apache.org/schema/core\" brokerName=\"" + brokerName
-                        + "\" persistent=\"false\" useJmx=\"false\">",
+                        + "\" persistent=\"false\" useJmx=\"false\" " + brokerAttributes + ">",
                 "        <transportConnectors>",
                 transportConnectors,
                 "        </transportConnectors>",
@@ -71,7 +247,9 @@ abstract class DistroTestSupport {
         Path brokerXmlPath = distroHome.resolve("etc/activemq-it.xml");
         Files.writeString(brokerXmlPath, brokerXml, StandardCharsets.UTF_8);
         Files.writeString(distroHome.resolve("etc/org.apache.activemq.server-it.cfg"),
-                "broker-name=" + brokerName + "\nconfig=" + brokerXmlPath.toAbsolutePath() + "\n",
+                // forward slashes: a .cfg is a properties file, where '\' escapes
+                "broker-name=" + brokerName + "\nconfig="
+                        + brokerXmlPath.toAbsolutePath().toString().replace('\\', '/') + "\n",
                 StandardCharsets.UTF_8);
     }
 
@@ -159,7 +337,8 @@ abstract class DistroTestSupport {
             if (isPortBound(port)) {
                 throw new AssertionError("port " + port + " is already in use before the distribution starts"
                         + " -- a previous karaf instance is almost certainly still running (fixed ports 8181/8101"
-                        + " are shared across runs). Stop it before retrying, e.g.:  pkill -9 -f karaf.base");
+                        + " are shared across runs). Stop it before retrying"
+                        + (WINDOWS ? "." : ", e.g.:  pkill -9 -f karaf.base"));
             }
         }
     }
@@ -175,7 +354,7 @@ abstract class DistroTestSupport {
     }
 
     protected void startDistro(Map<String, String> extraEnv) throws Exception {
-        run(distroHome.toFile(), extraEnv, distroHome.resolve("bin/start").toString());
+        run(distroHome.toFile(), extraEnv, scriptCommand("start"));
     }
 
     /** OpenWire brokers send a WireFormatInfo frame immediately on connect. */
@@ -261,18 +440,12 @@ abstract class DistroTestSupport {
      */
     protected String karafThreadDump() {
         try {
-            String pid = karafPid();
-            if (pid.isEmpty()) {
-                Process pgrep = new ProcessBuilder("pgrep", "-f", distroHome.toString()).start();
-                pid = new String(pgrep.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim()
-                        .lines().findFirst().orElse("");
-                pgrep.waitFor();
-            }
-            if (pid.isEmpty()) {
+            java.util.Optional<ProcessHandle> karaf = karafProcess();
+            if (karaf.isEmpty()) {
                 return "(karaf process not found for jstack)";
             }
-            Path jstack = Path.of(System.getProperty("java.home"), "bin", "jstack");
-            ProcessBuilder builder = new ProcessBuilder(jstack.toString(), "-l", pid);
+            String pid = String.valueOf(karaf.get().pid());
+            ProcessBuilder builder = new ProcessBuilder(jdkTool("jstack").toString(), "-l", pid);
             builder.redirectErrorStream(true);
             Process dumper = builder.start();
             String dump = new String(dumper.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
@@ -300,6 +473,86 @@ abstract class DistroTestSupport {
             return relevant.toString();
         } catch (Exception e) {
             return "(thread dump unavailable: " + e + ")";
+        }
+    }
+
+    /** Bundles that ship Jakarta APIs under forbidden coordinates (see the parent pom's Jakarta API set). */
+    private static final java.util.regex.Pattern FORBIDDEN_SPEC = java.util.regex.Pattern.compile(
+            "geronimo[./]specs|servicemix[./]specs|jetty\\.toolchain|mvn:javax\\.|com\\.sun\\.(activation|mail)|javax-");
+
+    /**
+     * Asserts the running distribution booted fully offline and clean: no ERROR lines (karaf.log and
+     * hyte.log), no artifact resolution or download failure, nothing fetched into the isolated local
+     * repository, every bundle Active (fragments Resolved), no forbidden spec bundle installed, and
+     * no package exported twice.
+     */
+    protected void assertOfflineBoot() throws Exception {
+        java.util.List<String> log = new java.util.ArrayList<>(Files.readAllLines(distroHome.resolve("data/log/karaf.log")));
+        Path hyteLog = distroHome.resolve("data/log/hyte.log");
+        if (Files.isRegularFile(hyteLog)) {
+            log.addAll(Files.readAllLines(hyteLog));
+        }
+        java.util.List<String> problems = new java.util.ArrayList<>();
+        log.stream().filter(l -> l.contains("| ERROR |")).limit(10).forEach(l -> problems.add("ERROR: " + head(l)));
+        log.stream().filter(l -> l.contains("Error resolving artifact") || l.contains("Could not download")
+                || l.contains("Unable to resolve")).limit(10).forEach(l -> problems.add("RESOLUTION: " + head(l)));
+        Path fetched = distroHome.resolve(OFFLINE_LOCAL_REPO);
+        if (Files.isDirectory(fetched)) {
+            try (var files = Files.walk(fetched)) {
+                files.filter(Files::isRegularFile).limit(10)
+                        .forEach(f -> problems.add("FETCHED (not shipped): " + fetched.relativize(f)));
+            }
+        }
+        for (String line : karafClient("bundle:list -t 0 --no-format").split("\n")) {
+            String[] cols = line.split("\t");
+            if (cols.length < 2 || !cols[0].trim().matches("\\d+")) {
+                continue;
+            }
+            String state = cols[1].trim();
+            // fragments never go Active: karaf lists them Resolved with their hosts
+            boolean fragment = state.equals("Resolved") && line.contains("Hosts:");
+            if (!state.equals("Active") && !fragment) {
+                problems.add("BUNDLE " + state + ": " + line.trim());
+            }
+        }
+        for (String line : karafClient("bundle:list -t 0 -l --no-format").split("\n")) {
+            if (FORBIDDEN_SPEC.matcher(line).find()) {
+                problems.add("FORBIDDEN SPEC: " + line.trim());
+            }
+        }
+        for (String line : karafClient("package:exports -d --no-format").split("\n")) {
+            String trimmed = line.trim();
+            // the karaf features extension fragment re-exports its host's package by design
+            if (!trimmed.isEmpty() && !trimmed.startsWith("org.apache.karaf.features.extension")) {
+                problems.add("DUPLICATE EXPORT: " + trimmed);
+            }
+        }
+        if (!problems.isEmpty()) {
+            throw new AssertionError("offline boot of " + distroHome.getFileName() + " is not clean:\n  "
+                    + String.join("\n  ", problems) + "\nkaraf.log tail:\n" + karafLogTail(30));
+        }
+    }
+
+    /**
+     * The SecurityManager was removed in JDK 24 (JEP 486): Subject.getSubject throws, and Karaf 4.4
+     * failed its SSH login, JMX RBAC and secured shell on it. Asserts both login paths work and no
+     * such failure was logged.
+     */
+    protected void assertJaasOnCurrentJdk(int rmiRegistryPort, int rmiServerPort) throws Exception {
+        String whoami = karafClient("jaas:whoami");
+        if (!whoami.contains("admin")) {
+            throw new AssertionError("SSH login: jaas:whoami did not report admin:\n" + head(whoami));
+        }
+        assertFeaturesStarted(rmiRegistryPort, rmiServerPort, Set.of("jaas", "management", "ssh"));
+        for (String file : new String[] {"karaf.log", "hyte.log"}) {
+            Path path = distroHome.resolve("data/log/" + file);
+            if (Files.isRegularFile(path)) {
+                for (String line : Files.readAllLines(path)) {
+                    if (line.contains("getSubject") || line.contains("UnsupportedOperationException")) {
+                        throw new AssertionError("SecurityManager-era failure logged in " + file + ": " + head(line));
+                    }
+                }
+            }
         }
     }
 
@@ -377,7 +630,7 @@ abstract class DistroTestSupport {
             return; // already down (a test may end with the container stopped)
         }
         try {
-            run(distroHome.toFile(), Map.of(), distroHome.resolve("bin/stop").toString());
+            run(distroHome.toFile(), Map.of(), scriptCommand("stop"));
             for (int i = 0; i < 30 && isKarafRunning(); i++) {
                 Thread.sleep(1000);
             }
@@ -389,15 +642,10 @@ abstract class DistroTestSupport {
         }
     }
 
-    /** Hard-kills the container (kill -9) -- crash-recovery scenarios call this directly. */
+    /** Hard-kills the container (kill -9 / TerminateProcess) -- crash-recovery scenarios call this directly. */
     protected void killContainer() {
         try {
-            String pid = karafPid();
-            if (!pid.isEmpty()) {
-                new ProcessBuilder("kill", "-9", pid).start().waitFor();
-            } else {
-                new ProcessBuilder("pkill", "-9", "-f", distroHome.toString()).start().waitFor();
-            }
+            karafProcess().ifPresent(ProcessHandle::destroyForcibly);
             for (int i = 0; i < 10 && isKarafRunning(); i++) {
                 Thread.sleep(500);
             }
@@ -406,21 +654,37 @@ abstract class DistroTestSupport {
         }
     }
 
-    /**
-     * Process liveness via karaf.pid + kill -0: pgrep/pkill -f does not reliably match karaf's
-     * very long java command line on macOS, which let consecutive ITs overlap their containers.
-     */
     protected boolean isKarafRunning() {
-        try {
-            String pid = karafPid();
-            if (!pid.isEmpty()) {
-                return new ProcessBuilder("kill", "-0", pid).start().waitFor() == 0;
+        return karafProcess().isPresent();
+    }
+
+    /**
+     * The live container process: karaf.pid first (matching the command line on macOS is
+     * unreliable for karaf's very long java command line, which once let consecutive ITs overlap
+     * their containers), else a process whose command line names this distribution. A pid whose
+     * live process visibly is not this distribution's java (a reused pid after a kill) is ignored.
+     */
+    protected java.util.Optional<ProcessHandle> karafProcess() {
+        String home = distroHome.toString();
+        String pid = karafPid();
+        if (!pid.isEmpty()) {
+            try {
+                java.util.Optional<ProcessHandle> byPid = ProcessHandle.of(Long.parseLong(pid))
+                        .filter(ProcessHandle::isAlive)
+                        .filter(p -> p.info().commandLine().map(c -> c.contains(home) || c.contains("karaf"))
+                                .orElse(true));
+                if (byPid.isPresent()) {
+                    return byPid;
+                }
+            } catch (NumberFormatException ignored) {
+                // a half-written pid file: fall through to the command-line match
             }
-            Process p = new ProcessBuilder("pgrep", "-f", distroHome.toString()).start();
-            return p.waitFor() == 0;
-        } catch (Exception e) {
-            return false;
         }
+        long self = ProcessHandle.current().pid();
+        return ProcessHandle.allProcesses()
+                .filter(p -> p.pid() != self && p.isAlive())
+                .filter(p -> p.info().commandLine().map(c -> c.contains(home) && c.contains("karaf")).orElse(false))
+                .findFirst();
     }
 
     protected String karafPid() {
@@ -434,19 +698,19 @@ abstract class DistroTestSupport {
     }
 
     protected static void run(File workingDir, Map<String, String> extraEnv, String... command) throws Exception {
+        run(workingDir, extraEnv, java.util.List.of(command));
+    }
+
+    /** Runs a command with JAVA_HOME = the container JDK ({@link #containerJavaHome}). */
+    protected static void run(File workingDir, Map<String, String> extraEnv, java.util.List<String> command)
+            throws Exception {
         ProcessBuilder builder = new ProcessBuilder(command).directory(workingDir).inheritIO();
-        builder.environment().put("JAVA_HOME", System.getProperty("java.home"));
+        builder.environment().put("JAVA_HOME", containerJavaHome().toString());
         builder.environment().putAll(extraEnv);
         int exit = builder.start().waitFor();
         if (exit != 0) {
             throw new AssertionError("command failed (" + exit + "): " + String.join(" ", command));
         }
-    }
-
-    /** Parses java.specification.version ("11", "21", "25", legacy "1.8") to the major version. */
-    protected static int javaMajorVersion() {
-        String spec = System.getProperty("java.specification.version", "11");
-        return Integer.parseInt(spec.startsWith("1.") ? spec.substring(2) : spec);
     }
 
     protected static int freePort() throws IOException {

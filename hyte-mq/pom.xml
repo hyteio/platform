@@ -10,6 +10,12 @@
   <artifactId>hyte-mq</artifactId>
   <name>HYTE :: Platform :: MQ Assembly</name>
   <packaging>pom</packaging>
+  <properties>
+    <!-- the JDK the distribution ITs run the CONTAINER on (empty = the JVM running the tests); the
+         CI matrix sets it per JDK vendor and version, Maven itself stays on the build JDK -->
+    <hyte.it.java.home></hyte.it.java.home>
+    <hyte.it.java.min>25</hyte.it.java.min>
+  </properties>
   <dependencyManagement>
     <dependencies>
       <dependency>
@@ -46,13 +52,22 @@
       <version>${project.version}</version>
       <scope>test</scope>
     </dependency>
-    <!-- HyteDbDistroIT boots the assembled hyte-db distribution to validate the shipped h2 -->
+    <!-- HYTEDbDistroIT boots the assembled hyte-db distribution to validate the shipped h2 -->
     <dependency>
       <groupId>io.hyte.platform</groupId>
       <artifactId>hyte-db</artifactId>
       <version>${project.version}</version>
       <classifier>unix</classifier>
       <type>tar.gz</type>
+      <scope>test</scope>
+    </dependency>
+    <!-- the Windows IT cells boot the win64 zips -->
+    <dependency>
+      <groupId>io.hyte.platform</groupId>
+      <artifactId>hyte-db</artifactId>
+      <version>${project.version}</version>
+      <classifier>win64</classifier>
+      <type>zip</type>
       <scope>test</scope>
     </dependency>
     <dependency>
@@ -182,8 +197,20 @@
           </execution>
         </executions>
       </plugin>
-      <!-- pom packaging binds no test lifecycle: compile the IT sources and run them with failsafe
-           AFTER the distribution tarball is assembled -->
+      <!-- pom packaging binds no test lifecycle: copy the IT resources (offline pax-url config, JFR
+           settings) and compile the IT sources, run them with failsafe AFTER the tarball is assembled -->
+      <plugin>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>integration-test-resources</id>
+            <phase>process-test-resources</phase>
+            <goals>
+              <goal>testResources</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
@@ -235,11 +262,16 @@
               -->
               <rerunFailingTestsCount>3</rerunFailingTestsCount>
               <systemPropertyVariables>
+                <hyte.it.java.home>${hyte.it.java.home}</hyte.it.java.home>
+                <hyte.it.java.min>${hyte.it.java.min}</hyte.it.java.min>
                 <hyte.mq.tarball>${project.build.directory}/hyte-mq-${project.version}-unix.tar.gz</hyte.mq.tarball>
+                <hyte.mq.zip>${project.build.directory}/hyte-mq-${project.version}-win64.zip</hyte.mq.zip>
                 <hyte.mq.workdir>${project.build.directory}/it-distro</hyte.mq.workdir>
                 <hyte.mq.console-workdir>${project.build.directory}/it-console</hyte.mq.console-workdir>
                 <hyte.db.tarball>${io.hyte.platform:hyte-db:tar.gz:unix}</hyte.db.tarball>
+                <hyte.db.zip>${io.hyte.platform:hyte-db:zip:win64}</hyte.db.zip>
                 <hyte.db.workdir>${project.build.directory}/it-db</hyte.db.workdir>
+                <hyte.gate.workdir>${project.build.directory}/it-gate</hyte.gate.workdir>
                 <hyte.karaf.version>${hyte.karaf.version}</hyte.karaf.version>
                 <hyte.pax-web.version>${hyte.pax-web.version}</hyte.pax-web.version>
                 <hyte.pax-url.version>${hyte.pax-url.version}</hyte.pax-url.version>

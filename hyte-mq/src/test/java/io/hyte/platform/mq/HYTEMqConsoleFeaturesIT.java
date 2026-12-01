@@ -31,7 +31,7 @@ import io.hyte.platform.sample.SampleFlowVerifier;
  * pax-web-http-war by KARAF (it is a karaf standard wrapper feature), pax-web-karaf by pax-web,
  * and pax-web-jetty-websockets by JETTY.
  */
-public class HyteMqConsoleFeaturesIT extends DistroTestSupport {
+public class HYTEMqConsoleFeaturesIT extends DistroTestSupport {
 
     @Test
     public void consoleFeatureSetBootsWithWsBroker() throws Exception {

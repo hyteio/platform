@@ -1,0 +1,201 @@
+# Reusable: build once on the build JDK (Temurin 25), then run the distribution integration tests
+# on a matrix of OS x JDK vendor x JDK version. Every IT cell tests the SAME build: the build job
+# hands the installed io.hyte.platform artifacts to the cells, which only re-assemble hyte-mq and
+# boot the distributions on the JDK under test (hyte.it.java.home); Maven stays on the build JDK.
+#
+# Called by ci.yml (push), integration.yml (manual) and release.yml.
+name: Build and test
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Branch, tag or SHA to build (empty = the caller's ref)
+        type: string
+        default: ''
+      unit-tests:
+        type: boolean
+        default: true
+      integration-tests:
+        type: boolean
+        default: true
+      jdk-vendors:
+        description: setup-java distributions, comma-separated (empty = .github/jdk-matrix.json)
+        type: string
+        default: ''
+      jdk-versions:
+        description: JDK versions, comma-separated (empty = .github/jdk-matrix.json)
+        type: string
+        default: ''
+      os:
+        description: Runner labels, comma-separated
+        type: string
+        default: ubuntu-latest
+
+permissions:
+  contents: read
+
+env:
+  BUILD_JDK: '25'
+  MAVEN_ARGS: -B -ntp -e
+
+jobs:
+  build:
+    name: Build (Temurin 25)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Resolve the IT matrix
+        id: matrix
+        env:
+          VENDORS: ${{ inputs.jdk-vendors }}
+          VERSIONS: ${{ inputs.jdk-versions }}
+          OS: ${{ inputs.os }}
+        run: |
+          list() { jq -cn --arg s "$1" '$s | split(",") | map(gsub("^\\s+|\\s+$"; "")) | map(select(length > 0))'; }
+          vendors=$( [ -n "$VENDORS" ] && list "$VENDORS" || jq -c .vendors .github/jdk-matrix.json )
+          versions=$( [ -n "$VERSIONS" ] && list "$VERSIONS" || jq -c .versions .github/jdk-matrix.json )
+          os=$(list "$OS")
+          for axis in "$vendors" "$versions" "$os"; do
+            if [ "$(jq length <<< "$axis")" -eq 0 ]; then
+              echo "::error::empty IT matrix axis (vendors=$vendors versions=$versions os=$os)"; exit 1
+            fi
+          done
+          matrix=$(jq -cn --argjson os "$os" --argjson vendor "$vendors" --argjson version "$versions" \
+            '{os: $os, vendor: $vendor, version: $version}')
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "IT matrix: $matrix" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.BUILD_JDK }}
+          cache: maven
+
+      - name: Build${{ inputs.unit-tests && ' and unit-test' || '' }}
+        env:
+          SKIP_TESTS: ${{ !inputs.unit-tests && '-DskipTests' || '' }}
+        run: mvn clean install -DskipITs $SKIP_TESTS
+
+      - name: Project version
+        id: version
+        run: echo "version=$(mvn -q help:evaluate -Dexpression=project.version -DforceStdout)" >> "$GITHUB_OUTPUT"
+
+      # the installed io.hyte.platform artifacts of THIS version (hyte-mq is re-assembled per cell)
+      - name: Package build output for the IT cells
+        if: inputs.integration-tests
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          cd ~/.m2/repository
+          find io/hyte/platform -path "*/$VERSION/*" -type f -not -path 'io/hyte/platform/hyte-mq/*' \
+            > "$RUNNER_TEMP/hyte-m2.list"
+          tar -cf "$RUNNER_TEMP/hyte-m2.tar" -T "$RUNNER_TEMP/hyte-m2.list"
+          du -h "$RUNNER_TEMP/hyte-m2.tar"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.integration-tests
+        with:
+          name: hyte-m2-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hyte-m2.tar
+          retention-days: 1
+          compression-level: 0
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: distributions-${{ github.run_attempt }}
+          path: |
+            hyte-runtime/target/hyte-runtime-*-unix.tar.gz
+            hyte-runtime/target/hyte-runtime-*-win64.zip
+            hyte-mq/target/hyte-mq-*-unix.tar.gz
+            hyte-mq/target/hyte-mq-*-win64.zip
+            hyte-db/target/hyte-db-*-unix.tar.gz
+            hyte-db/target/hyte-db-*-win64.zip
+          retention-days: 7
+          compression-level: 0
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && inputs.unit-tests
+        with:
+          name: surefire-reports-${{ github.run_attempt }}
+          path: '**/target/surefire-reports/*.xml'
+          if-no-files-found: ignore
+          retention-days: 14
+
+  integration:
+    name: IT ${{ matrix.os }} / ${{ matrix.vendor }} ${{ matrix.version }}
+    needs: build
+    if: inputs.integration-tests
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+
+      # the JDK under test first, the build JDK last: Maven runs on JAVA_HOME = the build JDK
+      - name: JDK under test (${{ matrix.vendor }} ${{ matrix.version }})
+        id: it-jdk
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: ${{ matrix.vendor }}
+          java-version: ${{ matrix.version }}
+
+      - name: Build JDK (Temurin 25)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.BUILD_JDK }}
+          cache: maven
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: hyte-m2-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hyte-m2
+
+      - name: Install the build output
+        working-directory: ${{ runner.temp }}/hyte-m2
+        run: |
+          mkdir -p ~/.m2/repository
+          tar -xf hyte-m2.tar -C ~/.m2/repository
+
+      - name: Distribution integration tests
+        env:
+          IT_JAVA_HOME: ${{ steps.it-jdk.outputs.path }}
+          CELL: ${{ runner.os }}-${{ matrix.vendor }}-${{ matrix.version }}
+        run: >
+          mvn -pl hyte-mq verify
+          "-Dhyte.it.java.home=$IT_JAVA_HOME"
+          "-Dsurefire.reportNameSuffix=$CELL"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: failsafe-reports-${{ runner.os }}-${{ matrix.vendor }}-${{ matrix.version }}-${{ github.run_attempt }}
+          path: hyte-mq/target/failsafe-reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # container logs, thread dumps and the virtual-thread JFR recording
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: it-logs-${{ runner.os }}-${{ matrix.vendor }}-${{ matrix.version }}-${{ github.run_attempt }}
+          path: |
+            hyte-mq/target/it-*/**/data/log/**
+            hyte-mq/target/it-gate/**/data/*.jfr
+          if-no-files-found: ignore
+          retention-days: 14

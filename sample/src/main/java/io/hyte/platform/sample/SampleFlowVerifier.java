@@ -55,7 +55,7 @@ public final class SampleFlowVerifier {
                 "stringCollection must serialize as a JSON array");
 
         // --- full round trip: deserialize with the same HYTE configuration (UNWRAP_ROOT_VALUE) ---
-        ObjectMapper mapper = HyteJackson.newObjectMapper();
+        ObjectMapper mapper = HYTEJackson.newObjectMapper();
         SamplePayload payload = mapper.readValue(responseJson, SamplePayload.class);
         checkEquals(Byte.MIN_VALUE, payload.getByteMin(), "byteMin");
         checkEquals(Byte.MAX_VALUE, payload.getByteMax(), "byteMax");

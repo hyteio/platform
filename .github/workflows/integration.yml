@@ -1,0 +1,58 @@
+# Manual integration-test run: any ref, any JDK vendors and versions, on Ubuntu, macOS and/or
+# Windows. Example: the ITs of branch X on JDK 27 on Windows.
+name: Integration tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or SHA to test (empty = the branch selected above)
+        type: string
+        default: ''
+      jdk-versions:
+        description: JDK versions, comma-separated, e.g. "25, 27" (empty = .github/jdk-matrix.json)
+        type: string
+        default: ''
+      jdk-vendors:
+        description: JDK vendors (setup-java distributions), comma-separated (empty = .github/jdk-matrix.json)
+        type: string
+        default: ''
+      ubuntu:
+        description: Run on Ubuntu
+        type: boolean
+        default: true
+      macos:
+        description: Run on macOS
+        type: boolean
+        default: false
+      windows:
+        description: Run on Windows
+        type: boolean
+        default: false
+      unit-tests:
+        description: Also run the unit tests in the build
+        type: boolean
+        default: false
+
+run-name: >-
+  Integration tests ${{ inputs.ref || github.ref_name }}
+  [${{ inputs.jdk-vendors || 'matrix vendors' }} / ${{ inputs.jdk-versions || 'matrix versions' }}]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    uses: ./.github/workflows/build-and-test.yml
+    with:
+      ref: ${{ inputs.ref }}
+      unit-tests: ${{ inputs.unit-tests }}
+      integration-tests: true
+      jdk-vendors: ${{ inputs.jdk-vendors }}
+      jdk-versions: ${{ inputs.jdk-versions }}
+      # an empty selection fails the build job with "empty IT matrix axis"
+      os: >-
+        ${{ format('{0}{1}{2}',
+          inputs.ubuntu && 'ubuntu-latest,' || '',
+          inputs.macos && 'macos-latest,' || '',
+          inputs.windows && 'windows-latest,' || '') }}

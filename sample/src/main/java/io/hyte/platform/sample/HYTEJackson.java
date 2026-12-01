@@ -10,9 +10,9 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
  * The core Jackson configuration used across HYTE products. The sample uses it verbatim so the
  * alignment validation exercises the exact production marshaling behavior.
  */
-public final class HyteJackson {
+public final class HYTEJackson {
 
-    private HyteJackson() {}
+    private HYTEJackson() {}
 
     public static ObjectMapper newObjectMapper() {
         ObjectMapper objectMapper = new ObjectMapper();

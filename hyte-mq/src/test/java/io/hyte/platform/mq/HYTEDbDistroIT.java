@@ -9,7 +9,7 @@ import java.util.Set;
 import org.junit.Test;
 
 import io.hyte.platform.sample.DbInfo;
-import io.hyte.platform.sample.HyteJackson;
+import io.hyte.platform.sample.HYTEJackson;
 import io.hyte.platform.sample.SampleFlowVerifier;
 
 /**
@@ -34,14 +34,14 @@ import io.hyte.platform.sample.SampleFlowVerifier;
  * Unlike the hyte-mq ITs, NO h2 local-repo fixture is provisioned -- the hyte-db distribution
  * ships h2 natively, and this test must prove that.
  */
-public class HyteDbDistroIT extends DistroTestSupport {
+public class HYTEDbDistroIT extends DistroTestSupport {
 
     private static final String BASE = "http://127.0.0.1:8181/api/sample-app";
 
     @Test
     public void h2DatabaseLifecycleOnAssembledDbDistribution() throws Exception {
         assumeSupportedJava();
-        unpackDistro(Path.of(System.getProperty("hyte.db.workdir")), "hyte.db.tarball");
+        unpackDistro(Path.of(System.getProperty("hyte.db.workdir")), "hyte.db");
 
         int brokerPort = freePort();
         int rmiRegistryPort = freePort();
@@ -165,7 +165,7 @@ public class HyteDbDistroIT extends DistroTestSupport {
                     + head(err == null ? "" : new String(err.readAllBytes(), StandardCharsets.UTF_8)));
         }
         try (java.io.InputStream in = connection.getInputStream()) {
-            Long rows = HyteJackson.newObjectMapper().readValue(in, DbInfo.class).getRows();
+            Long rows = HYTEJackson.newObjectMapper().readValue(in, DbInfo.class).getRows();
             return rows == null ? -1 : rows;
         }
     }
@@ -184,7 +184,7 @@ public class HyteDbDistroIT extends DistroTestSupport {
                     + head(err == null ? "" : new String(err.readAllBytes(), StandardCharsets.UTF_8)));
         }
         try (java.io.InputStream in = connection.getInputStream()) {
-            return HyteJackson.newObjectMapper().readValue(in, DbInfo.class).getH2Version();
+            return HYTEJackson.newObjectMapper().readValue(in, DbInfo.class).getH2Version();
         }
     }
 
