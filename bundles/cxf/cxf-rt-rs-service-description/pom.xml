@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>io.hyte.platform</groupId>
+    <artifactId>cxf-bundles</artifactId>
+    <version>4.5.0.hyte-26490-SNAPSHOT</version>
+  </parent>
+  <artifactId>hyte-cxf-rt-rs-service-description</artifactId>
+  <name>HYTE :: Platform :: Bundles :: CXF :: cxf-rt-rs-service-description</name>
+  <packaging>jar</packaging>
+  <properties>
+    <hyte.repack.artifact>cxf-rt-rs-service-description</hyte.repack.artifact>
+    <hyte.repack.rules>jakarta.xml.bind=[5,6)&gt;[4,5)</hyte.repack.rules>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.cxf</groupId>
+      <artifactId>cxf-rt-rs-service-description</artifactId>
+      <version>${hyte.cxf.version}</version>
+      <!-- re-packaged into this jar: never a transitive dependency of it -->
+      <optional>true</optional>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>

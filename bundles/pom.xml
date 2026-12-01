@@ -17,5 +17,6 @@
   </description>
   <modules>
     <module>activemq-osgi</module>
+    <module>cxf</module>
   </modules>
 </project>

@@ -42,7 +42,11 @@
 		<bundle start-level="10">mvn:jakarta.jms/jakarta.jms-api/${hyte.jakarta.jms-api.version}</bundle>
 		<bundle start-level="10">mvn:jakarta.resource/jakarta.resource-api/${hyte.jakarta.resource-api.version}</bundle>
 		<bundle start-level="10">mvn:jakarta.transaction/jakarta.transaction-api/${hyte.jakarta.transaction-api.version}</bundle>
+		<bundle start-level="10">mvn:jakarta.ws.rs/jakarta.ws.rs-api/${hyte.jakarta.ws.rs-api.version}</bundle>
 		<bundle start-level="10">mvn:jakarta.xml.bind/jakarta.xml.bind-api/${hyte.jakarta.xml.bind-api.version}</bundle>
+		<!-- API only: CXF's AbstractFeature extends jakarta.xml.ws.WebServiceFeature (no SOAP is served) -->
+		<bundle start-level="10">mvn:jakarta.xml.soap/jakarta.xml.soap-api/${hyte.jakarta.xml.soap-api.version}</bundle>
+		<bundle start-level="10">mvn:jakarta.xml.ws/jakarta.xml.ws-api/${hyte.jakarta.xml.ws-api.version}</bundle>
 	</feature>
 
 	<!--
@@ -144,40 +148,58 @@
 		<capability>camel-jms;provider:=hyte</capability>
 	</feature>
 	
-	<feature name="hyte-cxf-jaxrs" version="${hyte.cxf.version}">
-		<feature version="${hyte.cxf.version}">cxf-core</feature>
-		<feature version="${hyte.cxf.version}">cxf-http</feature>
-		<feature version="${hyte.cxf.version}">cxf-rt-security</feature>
-		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-rs-extension-providers/${hyte.cxf.version}</bundle>
-		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-rs-extension-search/${hyte.cxf.version}</bundle>
-		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-rs-json-basic/${hyte.cxf.version}</bundle>
-		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-rs-service-description/${hyte.cxf.version}</bundle>
-		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-frontend-jaxrs/${hyte.cxf.version}</bundle>
+	<!--
+		Apache CXF ${hyte.cxf.version} JAX-RS. CXF 4 publishes no Karaf features and no OSGi support code;
+		HYTE wires the bus itself (hyte-rest). hyte-cxf-* bundles are upstream jars with corrected
+		Import-Package ranges (bundles/cxf); the rest are upstream as published.
+	-->
+	<feature name="hyte-cxf-jaxrs" description="Apache CXF ${hyte.cxf.version} JAX-RS" version="${hyte.cxf.version}">
+		<feature version="${project.version}">hyte-jakarta-api</feature>
+		<bundle start-level="35">mvn:org.codehaus.woodstox/stax2-api/${hyte.stax2-api.version}</bundle>
+		<bundle start-level="35">mvn:com.fasterxml.woodstox/woodstox-core/${hyte.woodstox-core.version}</bundle>
+		<bundle start-level="35">mvn:org.apache.ws.xmlschema/xmlschema-core/${hyte.xmlschema-core.version}</bundle>
+		<bundle start-level="35">mvn:org.bouncycastle/bctls-jdk18on/${hyte.bouncycastle.version}</bundle>
+		<!-- mandatory import of cxf-rt-transports-http -->
+		<bundle start-level="35">mvn:org.jspecify/jspecify/${hyte.jspecify.version}</bundle>
+		<bundle start-level="40">mvn:io.hyte.platform/hyte-cxf-core/${project.version}</bundle>
+		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-security/${hyte.cxf.version}</bundle>
+		<bundle start-level="40">mvn:io.hyte.platform/hyte-cxf-rt-transports-http/${project.version}</bundle>
+		<bundle start-level="40">mvn:io.hyte.platform/hyte-cxf-rt-management/${project.version}</bundle>
+		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-features-logging/${hyte.cxf.version}</bundle>
+		<bundle start-level="40">mvn:io.hyte.platform/hyte-cxf-rt-frontend-jaxrs/${project.version}</bundle>
 		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-rs-client/${hyte.cxf.version}</bundle>
+		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-rs-json-basic/${hyte.cxf.version}</bundle>
+		<bundle start-level="40">mvn:io.hyte.platform/hyte-cxf-rt-rs-extension-providers/${project.version}</bundle>
+		<bundle start-level="40">mvn:io.hyte.platform/hyte-cxf-rt-rs-service-description/${project.version}</bundle>
+		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-rs-extension-search/${hyte.cxf.version}</bundle>
 		<capability>cxf-jaxrs;provider:=hyte</capability>
 	</feature>
-		
-	<feature name="hyte-cxf-jackson" version="${hyte.cxf.version}">
-		<!-- Required by jackson-dataformat-yaml -->
-		<bundle start-level="10" dependency="true">mvn:org.apache.servicemix.specs/org.apache.servicemix.specs.jaxrs-api-2.1/${hyte.smx.specs.jaxrs-api-2.1.version}</bundle>
-		<!--  bundle start-level="10" dependency="true">mvn:javax.annotation/javax.annotation-api/${hyte.javax.annotation-api.version}</bundle -->
-		<bundle start-level="10" dependency="true">mvn:jakarta.annotation/jakarta.annotation-api/${hyte.jakarta.annotation-api.version}</bundle>
+
+	<feature name="hyte-cxf-jackson" description="Jackson ${hyte.jackson.version} for Jakarta RESTful Web Services" version="${hyte.cxf.version}">
+		<feature version="${project.version}">hyte-jakarta-api</feature>
 		<bundle start-level="35">mvn:org.yaml/snakeyaml/${hyte.snakeyaml.version}</bundle>
-		<bundle start-level="35">mvn:org.snakeyaml/snakeyaml-engine/${hyte.snakeyaml-engine.version}</bundle>
 		<bundle start-level="35">mvn:com.fasterxml.jackson.core/jackson-core/${hyte.jackson.version}</bundle>
 		<bundle start-level="35">mvn:com.fasterxml.jackson.core/jackson-annotations/${hyte.jackson-annotations.version}</bundle>
 		<bundle start-level="35">mvn:com.fasterxml.jackson.core/jackson-databind/${hyte.jackson.version}</bundle>
 		<bundle start-level="35">mvn:com.fasterxml.jackson.datatype/jackson-datatype-jsr310/${hyte.jackson.version}</bundle>
 		<bundle start-level="35">mvn:com.fasterxml.jackson.dataformat/jackson-dataformat-yaml/${hyte.jackson.version}</bundle>
-		<bundle start-level="35">mvn:com.fasterxml.jackson.module/jackson-module-jaxb-annotations/${hyte.jackson.version}</bundle>
-		<bundle start-level="35">mvn:com.fasterxml.jackson.jaxrs/jackson-jaxrs-base/${hyte.jackson.version}</bundle>
-		<bundle start-level="35">mvn:com.fasterxml.jackson.jaxrs/jackson-jaxrs-json-provider/${hyte.jackson.version}</bundle>
-		<!-- 
-		<feature prerequisite="true">wrap</feature>
-		<bundle start-level="35">wrap:mvn:com.fasterxml.jackson.jaxrs/jackson-jaxrs-base/${hyte.jackson.version}$overwrite=merge&amp;Import-Package=javax.ws.rs.*;version="[2.0,3)",com.fasterxml.jackson.*;version="[2.8,3)"</bundle>
-		<bundle start-level="35">wrap:mvn:com.fasterxml.jackson.jaxrs/jackson-jaxrs-json-provider/${hyte.jackson.version}$overwrite=merge&amp;Import-Package=javax.ws.rs.*;version="[2.0,3)",com.fasterxml.jackson.module.jaxb;resolution:=optional;version="[2.8,3)",com.fasterxml.jackson.*;version="[2.8,3)"</bundle>
-		-->
+		<bundle start-level="35">mvn:com.fasterxml.jackson.module/jackson-module-jakarta-xmlbind-annotations/${hyte.jackson.version}</bundle>
+		<bundle start-level="35">mvn:com.fasterxml.jackson.jakarta.rs/jackson-jakarta-rs-base/${hyte.jackson.version}</bundle>
+		<bundle start-level="35">mvn:com.fasterxml.jackson.jakarta.rs/jackson-jakarta-rs-json-provider/${hyte.jackson.version}</bundle>
 		<capability>cxf-jackson;provider:=hyte</capability>
+	</feature>
+
+	<!--
+		HYTE JAX-RS wiring (no blueprint, no camel-cxf): the platform CXF bus on the Jakarta Servlet
+		Whiteboard plus one endpoint per io.hyte.platform.rest.endpoint factory configuration.
+	-->
+	<feature name="hyte-rest" description="HYTE REST: SCR-wired JAX-RS endpoints on CXF ${hyte.cxf.version}" version="${project.version}">
+		<feature>scr</feature>
+		<feature>http-whiteboard</feature>
+		<feature version="${hyte.cxf.version}">hyte-cxf-jaxrs</feature>
+		<feature version="${hyte.cxf.version}">hyte-cxf-jackson</feature>
+		<bundle start-level="50">mvn:io.hyte.platform/hyte-rest/${project.version}</bundle>
+		<capability>hyte-rest;provider:=hyte</capability>
 	</feature>
     
 	<feature name="hyte-db" version="${hyte.h2.version}" start-level="40">
