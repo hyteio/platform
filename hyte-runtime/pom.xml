@@ -22,27 +22,7 @@
     </dependencies>
   </dependencyManagement>
   <dependencies>
-    <dependency> 
-    <groupId>org.ow2.asm</groupId>
-    <artifactId>asm</artifactId>
-  </dependency>
-  <dependency>
-    <groupId>org.ow2.asm</groupId>
-    <artifactId>asm-analysis</artifactId>
-  </dependency>
-  <dependency>
-    <groupId>org.ow2.asm</groupId>
-    <artifactId>asm-commons</artifactId>
-  </dependency>
-  <dependency>
-    <groupId>org.ow2.asm</groupId>
-    <artifactId>asm-tree</artifactId>
-  </dependency>
-  <dependency>
-    <groupId>org.ow2.asm</groupId>
-    <artifactId>asm-util</artifactId>
-  </dependency>
-  <!-- End duplicate dependencies -->
+  <!-- asm is not declared: Karaf ships it in system/, and a copy here only duplicated it in local-repo -->
   <!-- Start startup dependencies -->
   <dependency>
     <groupId>com.lmax</groupId>

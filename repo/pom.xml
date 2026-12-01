@@ -174,10 +174,8 @@
     <!-- End hyte-model -->
     <!-- Merged dependencies -->
     <!-- Karaf transaction/connector closure removed with XA (deferred: pax-transx 0.5.4 is javax-only) -->
-    <dependency>
-      <groupId>org.apache.felix</groupId>
-      <artifactId>org.apache.felix.metatype</artifactId>
-    </dependency>
+    <!-- Not listed: artifacts Karaf already ships in system/ at its own (karaf-bom) version, such as
+         felix.metatype, aries.util and aries.proxy; a copy here would only duplicate them in local-repo -->
     <dependency>
       <groupId>org.apache.felix</groupId>
       <artifactId>org.apache.felix.inventory</artifactId>
@@ -414,10 +412,6 @@
       <artifactId>org.apache.aries.spifly.dynamic.bundle</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.apache.aries</groupId>
-      <artifactId>org.apache.aries.util</artifactId>
-    </dependency>
-    <dependency>
       <groupId>org.apache.aries.jndi</groupId>
       <artifactId>org.apache.aries.jndi.api</artifactId>
     </dependency>
@@ -440,10 +434,6 @@
     <dependency>
       <groupId>org.apache.karaf.jndi</groupId>
       <artifactId>org.apache.karaf.jndi.core</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.aries.proxy</groupId>
-      <artifactId>org.apache.aries.proxy</artifactId>
     </dependency>
     <!-- end karaf jndi feature -->
     <!-- End Jetty Deps -->
@@ -1407,8 +1397,13 @@
             <configuration>
               <copyPom>true</copyPom>
               <excludeTransitive>true</excludeTransitive>
-              <excludeArtifactIds>apache-karaf</excludeArtifactIds>
-              <excludeGroupIds>org.ops4j.pax.logging</excludeGroupIds>
+              <!-- Nothing that ships in system/ is copied here as well:
+                   - org.ops4j and org.ow2.asm go to system/ (copy.system below);
+                   - jakarta.activation-api and jakarta.xml.bind-api are in Karaf's system/ at the
+                     pinned hyte.jakarta.* versions. If a pin moves away from Karaf's version, the
+                     offline boot in HYTEDistroGateIT fails; then drop the exclusion. -->
+              <excludeArtifactIds>apache-karaf,jakarta.activation-api,jakarta.xml.bind-api</excludeArtifactIds>
+              <excludeGroupIds>org.ops4j,org.ow2.asm</excludeGroupIds>
               <outputDirectory>${project.build.directory}/local-repo</outputDirectory>
               <overWriteReleases>false</overWriteReleases>
               <overWriteSnapshots>true</overWriteSnapshots>
@@ -1424,7 +1419,7 @@
             <configuration>
               <copyPom>true</copyPom>
               <excludeTransitive>true</excludeTransitive>
-              <includeGroupIds>org.ops4j,pax.logging,org.ow2.asm</includeGroupIds>
+              <includeGroupIds>org.ops4j,org.ow2.asm</includeGroupIds>
               <outputDirectory>${project.build.directory}/hyte-system</outputDirectory>
               <overWriteReleases>false</overWriteReleases>
               <overWriteSnapshots>true</overWriteSnapshots>

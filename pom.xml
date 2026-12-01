@@ -30,9 +30,11 @@
             <id>ossrh-central</id>
             <url>https://central.sonatype.com/repository/maven-snapshots/</url>
         </snapshotRepository>
+        <!-- Releases normally publish with central-publishing-maven-plugin (release profile), which
+             does not use this URL; it is the Central Portal's OSSRH Staging API, for a plain deploy -->
         <repository>
             <id>ossrh-central</id>
-            <url>https://oss.sonatype.org/content/repositories/releases/</url>
+            <url>https://ossrh-staging-api.central.sonatype.com/service/local/staging/deploy/maven2/</url>
         </repository>
     </distributionManagement>
     <issueManagement>
@@ -373,17 +375,6 @@
             </snapshots>
         </repository>
         -->
-        <repository>
-            <id>ops4j.sonatype.snapshots.deploy</id>
-            <name>OPS4J snapshot repository</name>
-            <url>https://oss.sonatype.org/content/repositories/ops4j-snapshots/</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-            <snapshots>
-                <enabled>true</enabled>
-            </snapshots>
-        </repository>
     </repositories>
     <pluginRepositories>
         <pluginRepository>
