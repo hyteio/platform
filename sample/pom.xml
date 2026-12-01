@@ -10,7 +10,7 @@
     <artifactId>sample</artifactId>
     <name>HYTE :: Platform :: Sample</name>
     <packaging>bundle</packaging>
-    <description>End-to-end dependency alignment validation: CXF (Jetty) -&gt; Camel -&gt; JMS -&gt; ActiveMQ vm:// request/response -&gt; Jackson marshaling, all at the platform-pinned versions.</description>
+    <description>End-to-end dependency alignment validation: CXF (Jetty) -&gt; Camel -&gt; JMS -&gt; ActiveMQ vm:// request/response -&gt; Jackson marshaling, all at the platform-pinned versions. In-container, the same flow runs on hyte-rest, camel-jms and the hyte-db H2 bundle, wired by Declarative Services.</description>
 
     <properties>
         <maven.deploy.skip>true</maven.deploy.skip>
@@ -41,7 +41,7 @@
     </dependencyManagement>
 
     <dependencies>
-        <!-- CXF JAX-RS front end on the Jetty HTTP transport -->
+        <!-- CXF JAX-RS front end on the Jetty HTTP transport (JVM-side SampleServer) -->
         <dependency>
             <groupId>org.apache.cxf</groupId>
             <artifactId>cxf-rt-frontend-jaxrs</artifactId>
@@ -54,14 +54,21 @@
             <groupId>org.apache.cxf</groupId>
             <artifactId>cxf-rt-management</artifactId>
         </dependency>
-        <!-- Jackson JSON marshaling (javax JAX-RS provider, matches CXF 3.6) -->
         <dependency>
-            <groupId>com.fasterxml.jackson.jaxrs</groupId>
-            <artifactId>jackson-jaxrs-json-provider</artifactId>
+            <groupId>jakarta.ws.rs</groupId>
+            <artifactId>jakarta.ws.rs-api</artifactId>
+            <version>${hyte.jakarta.ws.rs-api.version}</version>
+        </dependency>
+        <!-- Jackson JSON marshaling (Jakarta RESTful Web Services provider) -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.jakarta.rs</groupId>
+            <artifactId>jackson-jakarta-rs-json-provider</artifactId>
+            <version>${hyte.jackson.version}</version>
         </dependency>
         <dependency>
             <groupId>com.fasterxml.jackson.datatype</groupId>
             <artifactId>jackson-datatype-jsr310</artifactId>
+            <version>${hyte.jackson.version}</version>
         </dependency>
         <!-- Camel core + JMS component (+ JMX management of contexts/routes/endpoints) -->
         <dependency>
@@ -79,7 +86,7 @@
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-jms</artifactId>
-            <version>${hyte.spring.version}</version>
+            <version>${hyte.spring7.version}</version>
         </dependency>
         <!-- ActiveMQ embedded broker + client (vm:// transport) -->
         <dependency>
@@ -93,20 +100,9 @@
             <version>${hyte.activemq.version}</version>
         </dependency>
         <dependency>
-            <groupId>javax.jms</groupId>
-            <artifactId>javax.jms-api</artifactId>
-            <version>${hyte.javax.jms-api.version}</version>
-        </dependency>
-        <!-- in-container XA path (blueprint-wired; optional at plain-JVM runtime) -->
-        <dependency>
-            <groupId>javax.transaction</groupId>
-            <artifactId>javax.transaction-api</artifactId>
-            <version>${hyte.javax.transaction-api.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.apache.geronimo.specs</groupId>
-            <artifactId>geronimo-j2ee-connector_1.6_spec</artifactId>
-            <version>${hyte.geronimo-j2ee-connector_1.6_spec.version}</version>
+            <groupId>jakarta.jms</groupId>
+            <artifactId>jakarta.jms-api</artifactId>
+            <version>${hyte.jakarta.jms-api.version}</version>
         </dependency>
         <dependency>
             <groupId>com.h2database</groupId>
@@ -114,29 +110,33 @@
             <version>${hyte.h2.version}</version>
         </dependency>
         <dependency>
-            <groupId>org.ops4j.pax.transx</groupId>
-            <artifactId>pax-transx-tm-api</artifactId>
-            <version>${hyte.pax-transx.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.ops4j.pax.transx</groupId>
-            <artifactId>pax-transx-jdbc</artifactId>
-            <version>${hyte.pax-transx.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.ops4j.pax.transx</groupId>
-            <artifactId>pax-transx-jms</artifactId>
-            <version>${hyte.pax-transx.version}</version>
-        </dependency>
-        <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
             <version>${hyte.slf4j.version}</version>
+        </dependency>
+        <!-- in-container wiring (container.SampleContainer): DS + Camel's OSGi runtime -->
+        <dependency>
+            <groupId>io.hyte.platform</groupId>
+            <artifactId>hyte-camel-core-osgi</artifactId>
+            <version>${project.version}</version>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.osgi</groupId>
             <artifactId>osgi.core</artifactId>
             <version>8.0.0</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.osgi</groupId>
+            <artifactId>org.osgi.service.component.annotations</artifactId>
+            <version>1.5.1</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.osgi</groupId>
+            <artifactId>org.osgi.service.metatype.annotations</artifactId>
+            <version>1.4.1</version>
             <scope>provided</scope>
         </dependency>
         <!-- test -->
@@ -163,29 +163,29 @@
                 <configuration>
                     <instructions>
                         <Bundle-SymbolicName>io.hyte.platform.sample</Bundle-SymbolicName>
-                        <!-- Deployed into Karaf, only the XA execution path (blueprint) activates:
-                             its packages import mandatorily; the JVM-side app's packages (CXF, Camel,
-                             Jackson, Spring, Jetty) never load in-container and resolve optionally. -->
+                        <!-- Deployed into Karaf, only container.SampleContainer activates: its packages
+                             import mandatorily; the JVM-side app's packages (CXF, its Jetty transport,
+                             Spring, the broker) never load in-container and resolve optionally. -->
                         <Import-Package>
-                            javax.jms,
+                            jakarta.jms;version="[3.1,4)",
+                            jakarta.ws.rs;version="[4,5)",
+                            jakarta.ws.rs.core;version="[4,5)",
+                            jakarta.ws.rs.ext;version="[4,5)",
                             javax.sql,
-                            javax.transaction;version="[1.1,2)",
-                            javax.resource.spi,
-                            javax.ws.rs;version="[2,3)",
-                            javax.ws.rs.core;version="[2,3)",
-                            org.apache.activemq,
-                            org.apache.camel,
-                            org.apache.camel.component.jms,
-                            org.osgi.framework,
+                            org.apache.activemq;version="[6.4,7)",
+                            org.apache.activemq.broker;version="[6.4,7)",
+                            org.apache.camel;version="${hyte.camel.osgi.range}",
+                            org.apache.camel.builder;version="${hyte.camel.osgi.range}",
+                            org.apache.camel.component.jms;version="${hyte.camel.osgi.range}",
+                            org.apache.camel.karaf.core;version="${hyte.camel.osgi.range}",
+                            org.apache.camel.model;version="${hyte.camel.osgi.range}",
                             org.h2.jdbcx;version="[0,3)",
-                            org.ops4j.pax.transx.tm,
-                            org.ops4j.pax.transx.jdbc,
-                            org.ops4j.pax.transx.jms,
+                            org.osgi.framework,
+                            com.fasterxml.jackson.annotation,
                             com.fasterxml.jackson.databind,
                             com.fasterxml.jackson.databind.cfg,
                             com.fasterxml.jackson.datatype.jsr310,
-                            com.fasterxml.jackson.annotation,
-                            com.fasterxml.jackson.jaxrs.json,
+                            com.fasterxml.jackson.jakarta.rs.json,
                             org.slf4j,
                             *;resolution:=optional
                         </Import-Package>

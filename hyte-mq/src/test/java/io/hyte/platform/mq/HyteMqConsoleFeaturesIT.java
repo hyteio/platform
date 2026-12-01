@@ -18,14 +18,14 @@ import io.hyte.platform.sample.SampleFlowVerifier;
 
 /**
  * Boots the assembled hyte-mq distribution with the SAME staged karaf feature set the productized
- * hyte-mq (hyte-console) uses -- karaf core in two boot stages, then pax-url-wrap,
+ * hyte-mq (hyte-console) uses -- wrap, karaf core in two boot stages, then pax-url-wrap,
  * pax-web-http-war, pax-web-karaf and pax-web-jetty-websockets -- and validates:
  * <ul>
  *   <li>every console feature reports Started over the karaf management JMX FeaturesMBean,</li>
  *   <li>an ActiveMQ broker with a ws:// transport starts and completes a STOMP handshake over a
  *       real WebSocket connection (proving the jetty + jetty-websocket bundles are wired to the
  *       broker's ws transport),</li>
- *   <li>the CXF-over-blueprint sample endpoint answers on this feature set.</li>
+ *   <li>the sample endpoint (hyte-rest, SCR-wired: no blueprint) answers on this feature set.</li>
  * </ul>
  * NOTE: feature versions matter -- wrap and pax-url-wrap are versioned by pax-url,
  * pax-web-http-war by KARAF (it is a karaf standard wrapper feature), pax-web-karaf by pax-web,
@@ -43,8 +43,7 @@ public class HyteMqConsoleFeaturesIT extends DistroTestSupport {
         int rmiRegistryPort = freePort();
         int rmiServerPort = freePort();
 
-        // broker name must stay "hyte-it": the sample blueprint's XA wiring attaches over
-        // vm://hyte-it?create=false (XA recovery opens a live connection at build time)
+        // broker name must stay "hyte-it": the sample's SCR wiring attaches over vm://hyte-it?create=false
         writeBrokerConfig("hyte-it",
                 "            <transportConnector name=\"openwire\" uri=\"tcp://127.0.0.1:" + openwirePort + "\"/>\n"
               + "            <transportConnector name=\"websocket\" uri=\"ws://127.0.0.1:" + wsPort + "\"/>");
@@ -58,6 +57,10 @@ public class HyteMqConsoleFeaturesIT extends DistroTestSupport {
         // followed by the hyte product features the sample bundle and broker need
         String consoleBoot = String.join("\n",
                 "featuresBoot = \\",
+                // Karaf 4.5's framework feature installs txw2 through wrap:, so the wrap URL handler
+                // must be its own first stage (as hyte-runtime boots it); in a later stage the whole
+                // first stage fails with "Unknown protocol: wrap"
+                "    (wrap/" + paxUrl + "), \\",
                 "    (instance/" + karaf + ", \\",
                 "    package/" + karaf + ", \\",
                 "    log/" + karaf + ", \\",
@@ -74,7 +77,6 @@ public class HyteMqConsoleFeaturesIT extends DistroTestSupport {
                 "    (deployer/" + karaf + ", \\",
                 "    jaas-deployer/" + karaf + ", \\",
                 "    diagnostic/" + karaf + ", \\",
-                "    wrap/" + paxUrl + ", \\",
                 "    bundle/" + karaf + ", \\",
                 "    config/" + karaf + ", \\",
                 "    aries-blueprint/" + karaf + ", \\",
@@ -85,9 +87,7 @@ public class HyteMqConsoleFeaturesIT extends DistroTestSupport {
                 "    pax-web-http-war/" + karaf + ", \\",
                 "    pax-web-karaf/" + paxWeb + ", \\",
                 "    pax-web-jetty-websockets/" + jetty + ", \\",
-                "    transaction, pax-transx-jdbc, pax-transx-jms, hyte-db, \\",
-                "    hyte-javax-api, hyte-model, hyte-activemq-client, hyte-spring-jms, \\",
-                "    hyte-camel-jms, hyte-cxf-jaxrs, hyte-cxf-jackson, camel, \\",
+                "    hyte-db, hyte-model, hyte-activemq-client, camel-jms, hyte-rest, \\",
                 "    hyte-activemq-broker");
         replaceFeaturesBoot(consoleBoot);
 
@@ -105,7 +105,7 @@ public class HyteMqConsoleFeaturesIT extends DistroTestSupport {
                     + "\nkaraf.log tail:\n" + karafLogTail(40));
         }
 
-        // CXF-over-blueprint endpoint on the console feature set (identical marshaling verification)
+        // hyte-rest sample endpoint on the console feature set (identical marshaling verification)
         waitForInContainerFlow("http://127.0.0.1:8181/api/sample-app/sample/payload", 300_000);
         SampleFlowVerifier.verify("http://127.0.0.1:8181/api/sample-app");
 
@@ -116,7 +116,7 @@ public class HyteMqConsoleFeaturesIT extends DistroTestSupport {
                 "deployer", "jaas-deployer", "diagnostic", "wrap", "bundle", "config",
                 "aries-blueprint", "jasypt-encryption", "scr", "management",
                 "pax-url-wrap", "pax-web-http-war", "pax-web-karaf", "pax-web-jetty-websockets",
-                "hyte-activemq-broker", "hyte-cxf-jaxrs"));
+                "hyte-activemq-broker", "hyte-rest", "camel-jms", "hyte-model", "hyte-db"));
     }
 
     /** Replaces the distro's whole featuresBoot block (up to the blank line ending it). */

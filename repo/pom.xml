@@ -50,8 +50,23 @@
     </dependency>
     -->
     <!-- end dependency upgrade overrides -->
-    <!-- Start Jakarta API set (fixed; see parent pom). activation, annotation, servlet,
-         websocket, el and xml.bind are listed with their existing consumers below. -->
+    <!-- Start Jakarta API set (fixed; see parent pom). annotation, servlet and websocket are listed
+         with their existing consumers below (Jetty / pax-web). -->
+    <dependency>
+      <groupId>jakarta.activation</groupId>
+      <artifactId>jakarta.activation-api</artifactId>
+      <version>${hyte.jakarta.activation-api.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.el</groupId>
+      <artifactId>jakarta.el-api</artifactId>
+      <version>${hyte.jakarta.el-api.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.xml.bind</groupId>
+      <artifactId>jakarta.xml.bind-api</artifactId>
+      <version>${hyte.jakarta.xml.bind-api.version}</version>
+    </dependency>
     <dependency>
       <groupId>jakarta.jms</groupId>
       <artifactId>jakarta.jms-api</artifactId>
@@ -134,26 +149,11 @@
       </exclusions>
     </dependency>
     <!-- End Jakarta API set -->
-    <!-- Start HYTE javax-api and model deps -->
+    <!-- Start hyte-model (Jakarta): JAXB 4 runtime comes from Karaf's framework feature -->
     <dependency>
-      <groupId>javax.jms</groupId>
-      <artifactId>javax.jms-api</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>com.sun.istack</groupId>
-      <artifactId>istack-commons-runtime</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>jakarta.xml.bind</groupId>
-      <artifactId>jakarta.xml.bind-api</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.bundles</groupId>
-      <artifactId>org.apache.servicemix.bundles.jaxb-xjc</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.jvnet.jaxb2_commons</groupId>
-      <artifactId>jaxb2-basics-runtime</artifactId>
+      <groupId>org.jvnet.jaxb</groupId>
+      <artifactId>jaxb-plugins-runtime</artifactId>
+      <version>${hyte.jaxb-plugins.version}</version>
     </dependency>
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
@@ -171,137 +171,9 @@
       <groupId>com.fasterxml.jackson.datatype</groupId>
       <artifactId>jackson-datatype-jsr310</artifactId>
     </dependency>
-    <dependency>
-      <groupId>jakarta.activation</groupId>
-      <artifactId>jakarta.activation-api</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>com.sun.activation</groupId>
-      <artifactId>jakarta.activation</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>jakarta.jws</groupId>
-      <artifactId>jakarta.jws-api</artifactId>
-      <version>${hyte.jakarta.jws-api.version}</version>
-    </dependency>
-    <!-- hyte-model (step 8 removes it with the javax line) -->
-    <dependency>
-      <groupId>org.apache.servicemix.bundles</groupId>
-      <artifactId>org.apache.servicemix.bundles.jaxb-runtime</artifactId>
-    </dependency>
-    <!-- End HYTE javax-api and model deps -->
+    <!-- End hyte-model -->
     <!-- Merged dependencies -->
-    <!-- Start Karaf+Jetty+Camel Jetty wants 2.5.0, Karaf+Camel want 2.9.0 -->
-    <!-- These are shipped in Karaf v4.1.6 in lib/endorsed -->
-    <!-- HP-122 migrate to jakarta.activation -->
-    <dependency>
-      <groupId>org.apache.servicemix.specs</groupId>
-      <artifactId>org.apache.servicemix.specs.activation-api-1.1</artifactId>
-      <version>${hyte.smx.specs.activation-api-1.1.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.specs</groupId>
-      <artifactId>org.apache.servicemix.specs.stax-api-1.0</artifactId>
-      <version>${hyte.smx.specs.stax-api-1.0.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.specs</groupId>
-      <artifactId>org.apache.servicemix.specs.stax-api-1.2</artifactId>
-      <version>${hyte.smx.specs.stax-api-1.2.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.specs</groupId>
-      <artifactId>org.apache.servicemix.specs.jaxws-api-2.3</artifactId>
-      <version>${hyte.smx.specs.jaxws-api-2.3.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.specs</groupId>
-      <artifactId>org.apache.servicemix.specs.saaj-api-1.4</artifactId>
-      <version>${hyte.smx.specs.saaj-api-1.4.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.specs</groupId>
-      <artifactId>org.apache.servicemix.specs.jaxb-api-2.3</artifactId>
-      <version>${hyte.smx.specs.jaxb-api-2.3.version}</version>
-    </dependency>
-    <!-- End Karaf+Jetty+Camel conflicts -->
-    <!-- Start Karaf connector, transaction-api, transaction -->
-    <dependency>
-      <groupId>jakarta.el</groupId>
-      <artifactId>jakarta.el-api</artifactId>
-      <version>${hyte.jakarta.el-api.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>javax.enterprise</groupId>
-      <artifactId>cdi-api</artifactId>
-      <version>${hyte.cdi-api.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>javax.interceptor</groupId>
-      <artifactId>javax.interceptor-api</artifactId>
-      <version>${hyte.javax.interceptor-api.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>javax.transaction</groupId>
-      <artifactId>javax.transaction-api</artifactId>
-      <version>${hyte.javax.transaction-api.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.bundles</groupId>
-      <artifactId>org.apache.servicemix.bundles.javax-inject</artifactId>
-      <version>${hyte.smx.bundles.javax-inject.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.felix</groupId>
-      <artifactId>org.apache.felix.coordinator</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.aries.transaction</groupId>
-      <artifactId>org.apache.aries.transaction.blueprint</artifactId>
-      <version>${hyte.aries.transaction.blueprint_2.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.aries.transaction</groupId>
-      <artifactId>org.apache.aries.transaction.manager</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.aries.tx-control</groupId>
-      <artifactId>tx-control-service-local</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.aries.tx-control</groupId>
-      <artifactId>tx-control-service-xa</artifactId>
-    </dependency>
-    <!-- Karaf 4.4.11 enterprise features added the jdbc tx-control providers -->
-    <dependency>
-      <groupId>org.apache.aries.tx-control</groupId>
-      <artifactId>tx-control-provider-jdbc-local</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.aries.tx-control</groupId>
-      <artifactId>tx-control-provider-jdbc-xa</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.geronimo.components</groupId>
-      <artifactId>geronimo-connector</artifactId>
-      <version>${hyte.geronimo-connector.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.geronimo.specs</groupId>
-      <artifactId>geronimo-atinject_1.0_spec</artifactId>
-      <version>${hyte.geronimo-atinject-spec.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.geronimo.specs</groupId>
-      <artifactId>geronimo-j2ee-connector_1.6_spec</artifactId>
-      <version>${hyte.geronimo-j2ee-connector_1.6_spec.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.geronimo.specs</groupId>
-      <artifactId>geronimo-validation_1.0_spec</artifactId>
-      <version>${hyte.geronimo-validation_1.0_spec.version}</version>
-    </dependency>
-    <!-- End Karaf connector, transaction-api, transaction -->
+    <!-- Karaf transaction/connector closure removed with XA (deferred: pax-transx 0.5.4 is javax-only) -->
     <dependency>
       <groupId>org.apache.felix</groupId>
       <artifactId>org.apache.felix.metatype</artifactId>
@@ -370,32 +242,6 @@
     <dependency>
       <groupId>org.apache.xbean</groupId>
       <artifactId>xbean-reflect</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.ops4j.pax.transx</groupId>
-      <artifactId>pax-transx-tm-api</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.ops4j.pax.transx</groupId>
-      <artifactId>pax-transx-tm-geronimo</artifactId>
-    </dependency>
-    <!-- XA enlistment wrappers for in-container queue<->database transactions (sample-xa IT) -->
-    <dependency>
-      <groupId>org.ops4j.pax.transx</groupId>
-      <artifactId>pax-transx-jdbc</artifactId>
-      <version>${hyte.pax-transx.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.ops4j.pax.transx</groupId>
-      <artifactId>pax-transx-jms</artifactId>
-      <version>${hyte.pax-transx.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.ops4j.pax.transx</groupId>
-      <artifactId>pax-transx-features</artifactId>
-      <version>${hyte.pax-transx.version}</version>
-      <type>xml</type>
-      <classifier>features</classifier>
     </dependency>
     <dependency>
       <groupId>org.ops4j.pax.url</groupId>
@@ -564,31 +410,12 @@
     </dependency>
     -->
     <dependency>
-      <groupId>jakarta.mail</groupId>
-      <artifactId>jakarta.mail-api</artifactId>
-      <version>${hyte.jakarta.mail.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>com.sun.mail</groupId>
-      <artifactId>jakarta.mail</artifactId>
-      <version>${hyte.jakarta.mail.version}</version>
-    </dependency>
-    <dependency>
       <groupId>org.apache.aries.spifly</groupId>
       <artifactId>org.apache.aries.spifly.dynamic.bundle</artifactId>
     </dependency>
     <dependency>
       <groupId>org.apache.aries</groupId>
       <artifactId>org.apache.aries.util</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.apache.geronimo.specs</groupId>
-      <artifactId>geronimo-jta_1.1_spec</artifactId>
-      <version>${hyte.geronimo-jta_1.1_spec.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>javax.servlet</groupId>
-      <artifactId>javax.servlet-api</artifactId>
     </dependency>
     <dependency>
       <groupId>org.apache.aries.jndi</groupId>
@@ -777,11 +604,6 @@
       <artifactId>jasypt</artifactId>
       <version>${hyte.jasypt.version}</version>
     </dependency>
-    <dependency>
-      <groupId>org.apache.servicemix.bundles</groupId>
-      <artifactId>org.apache.servicemix.bundles.javax-websocket-api</artifactId>
-      <version>${hyte.smx.bundles.javax-websocket-api}</version>
-    </dependency>
     <!-- End Jetty -->
     <!-- Start ActiveMQ Deps -->
     <!--
@@ -791,11 +613,6 @@
       <version>${hyte.geronimo-annotation_1.0_spec.version}</version>
     </dependency>
     -->
-    <dependency>
-      <groupId>org.apache.geronimo.specs</groupId>
-      <artifactId>geronimo-j2ee-management_1.1_spec</artifactId>
-      <version>${hyte.geronimo-j2ee-management_1.1_spec.version}</version>
-    </dependency>
     <dependency>
       <groupId>commons-codec</groupId>
       <artifactId>commons-codec</artifactId>

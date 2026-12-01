@@ -15,25 +15,25 @@ import org.junit.After;
 /**
  * Shared plumbing for integration tests that boot the ASSEMBLED hyte-mq distribution: tarball
  * unpack, broker provisioning (the post-install xbean + server-factory cfg mechanism the HYTE
- * console uses), sample-bundle hot deploy (with the h2 test fixture the XA blueprint needs),
+ * console uses), sample-bundle hot deploy (with its hyte-rest endpoint configuration and, where the
+ * distribution does not ship it, the h2 test fixture),
  * start/stop lifecycle with a pkill fallback, and the readiness/diagnostic helpers.
  */
 abstract class DistroTestSupport {
 
     protected Path distroHome;
 
-    /** Karaf 4.4.x supports up to JDK 21 (JDK 23+ removed Subject.getSubject, JEP 486). */
-    protected static final int MAX_SUPPORTED_JAVA = 21;
+    /** This line builds and tests on JDK 25 (Karaf 4.5 removed the Subject.getSubject calls JDK 24+ rejects, JEP 486). */
+    protected static final int MIN_SUPPORTED_JAVA = 25;
 
     protected void assumeSupportedJava() {
         int javaMajor = javaMajorVersion();
-        if (javaMajor > MAX_SUPPORTED_JAVA) {
+        if (javaMajor < MIN_SUPPORTED_JAVA) {
             System.err.println("WARNING: skipping " + getClass().getSimpleName() + " -- the build JVM is Java "
-                    + javaMajor + ", but the Karaf runtime supports at most Java " + MAX_SUPPORTED_JAVA
-                    + ". Run the build with JAVA_HOME set to a JDK 11-21 to execute the distro integration test.");
+                    + javaMajor + "; the distribution integration tests run on Java " + MIN_SUPPORTED_JAVA + "+.");
         }
-        org.junit.Assume.assumeTrue("build JVM Java " + javaMajor + " > " + MAX_SUPPORTED_JAVA
-                + " (unsupported by the Karaf runtime)", javaMajor <= MAX_SUPPORTED_JAVA);
+        org.junit.Assume.assumeTrue("build JVM Java " + javaMajor + " < " + MIN_SUPPORTED_JAVA,
+                javaMajor >= MIN_SUPPORTED_JAVA);
     }
 
     protected void unpackDistro(Path workDir) throws Exception {
@@ -76,9 +76,10 @@ abstract class DistroTestSupport {
     }
 
     /**
-     * Hot-deploys the sample bundle plus what its blueprint needs beyond the product feature set:
-     * the h2 bundle as a local-repo test fixture (the hyte-db/h2 feature is not part of the
-     * hyte-mq product) and a clean XA dataset.
+     * Hot-deploys the sample bundle plus what it needs beyond the product feature set: the
+     * hyte-rest endpoint configuration that publishes its JAX-RS resource at /api/sample-app, the h2
+     * bundle as a local-repo test fixture (hyte-mq does not ship the hyte-db/h2 feature) and a clean
+     * dataset.
      */
     protected void deploySampleBundle() throws Exception {
         deploySampleBundle(true);
@@ -86,14 +87,60 @@ abstract class DistroTestSupport {
 
     /** @param h2Fixture false when the distribution ships h2 natively (hyte-db) */
     protected void deploySampleBundle(boolean h2Fixture) throws Exception {
-        Files.copy(Path.of(System.getProperty("hyte.samplexa.jar")),
+        Files.copy(Path.of(System.getProperty("hyte.sample.jar")),
                 Files.createDirectories(distroHome.resolve("deploy")).resolve("sample.jar"));
+        Files.writeString(distroHome.resolve("etc/io.hyte.platform.rest.endpoint-sample.cfg"), String.join("\n",
+                "address = /sample-app",
+                "resources.target = (hyte.rest.endpoint=sample)",
+                "providers.target = (hyte.rest.provider=sample-jackson)", ""), StandardCharsets.UTF_8);
         if (h2Fixture) {
             String h2Version = System.getProperty("hyte.h2.version");
             Path h2Dir = Files.createDirectories(distroHome.resolve("local-repo/com/h2database/h2/" + h2Version));
             Files.copy(Path.of(System.getProperty("hyte.h2.jar")), h2Dir.resolve("h2-" + h2Version + ".jar"));
         }
-        deleteRecursively(distroHome.resolve("data/it-xa"));
+        deleteRecursively(distroHome.resolve(SAMPLE_DB_DIR));
+    }
+
+    /** The sample's file database under the container (SampleContainer's default jdbcUrl). */
+    protected static final String SAMPLE_DB_DIR = "data/it-db";
+
+    protected String sampleJdbcUrl() {
+        return "jdbc:h2:file:" + distroHome.resolve(SAMPLE_DB_DIR + "/sampledb") + ";AUTO_SERVER=TRUE";
+    }
+
+    /** Polls the sample's notes table (over H2 AUTO_SERVER) until the row is present exactly once. */
+    protected void waitForNote(String content, long timeoutMillis) throws Exception {
+        long deadline = System.currentTimeMillis() + timeoutMillis;
+        Exception lastError = null;
+        int lastCount = -1;
+        while (System.currentTimeMillis() < deadline) {
+            try {
+                lastCount = countNotes(content);
+                lastError = null;
+                if (lastCount == 1) {
+                    return;
+                }
+            } catch (Exception e) {
+                // table/db not queryable yet (still starting, or a real fault): keep polling, keep the cause
+                lastError = e;
+            }
+            Thread.sleep(1000);
+        }
+        throw new AssertionError("note '" + content + "' never appeared in " + sampleJdbcUrl()
+                + (lastError != null ? "\nlast query error: " + lastError : "\nlast row count: " + lastCount)
+                + "\nkaraf.log tail:\n" + karafLogTail(40));
+    }
+
+    protected int countNotes(String content) throws Exception {
+        try (java.sql.Connection jdbc = java.sql.DriverManager.getConnection(sampleJdbcUrl());
+             java.sql.PreparedStatement select = jdbc.prepareStatement(
+                     "SELECT COUNT(*) FROM " + io.hyte.platform.sample.SampleResource.NOTES_TABLE + " WHERE CONTENT = ?")) {
+            select.setString(1, content);
+            try (java.sql.ResultSet resultSet = select.executeQuery()) {
+                resultSet.next();
+                return resultSet.getInt(1);
+            }
+        }
     }
 
     /** The distribution's FIXED ports: pax-web HTTP (in-container endpoint) and karaf SSH. */
@@ -132,7 +179,7 @@ abstract class DistroTestSupport {
     }
 
     /** OpenWire brokers send a WireFormatInfo frame immediately on connect. */
-    protected static void waitForOpenWire(int port, long timeoutMillis) throws Exception {
+    protected void waitForOpenWire(int port, long timeoutMillis) throws Exception {
         long deadline = System.currentTimeMillis() + timeoutMillis;
         Exception last = null;
         while (System.currentTimeMillis() < deadline) {
@@ -146,12 +193,16 @@ abstract class DistroTestSupport {
             }
             Thread.sleep(1000);
         }
-        throw new AssertionError("broker OpenWire transport never came up on port " + port, last);
+        throw new AssertionError("broker OpenWire transport never came up on port " + port
+                + "\nkaraf.log/hyte.log ERRORs:\n" + karafLogErrors(15)
+                + "\nboot feature failure:\n" + karafLogMatching(12, "Caused by", "Unable to resolve",
+                        "Error downloading", "Unknown protocol", "Error locking")
+                + "\nkaraf.log tail:\n" + karafLogTail(40), last);
     }
 
     /**
-     * Polls until the full in-container flow (CXF servlet + Camel route + JMS + broker) answers
-     * 200. Each probe is bounded (a not-yet-started route makes the CXF resource block on the
+     * Polls until the full in-container flow (hyte-rest endpoint + Camel route + JMS + broker) answers
+     * 200. Each probe is bounded (a not-yet-started route makes the JAX-RS resource block on the
      * camel-jms request timeout, ~20s server-side), and the status transition history plus the
      * karaf.log ERROR lines ride in the failure for CI diagnosis.
      */
@@ -277,7 +328,13 @@ abstract class DistroTestSupport {
     protected String karafLogErrors(int maxLines) {
         try {
             java.util.List<String> errors = new java.util.ArrayList<>();
-            for (String line : Files.readAllLines(distroHome.resolve("data/log/karaf.log"))) {
+            // io.hyte.* loggers write to hyte.log, everything else to karaf.log
+            java.util.List<String> lines = new java.util.ArrayList<>(Files.readAllLines(distroHome.resolve("data/log/karaf.log")));
+            Path hyteLog = distroHome.resolve("data/log/hyte.log");
+            if (Files.isRegularFile(hyteLog)) {
+                lines.addAll(Files.readAllLines(hyteLog));
+            }
+            for (String line : lines) {
                 if (line.contains("| ERROR |") && errors.size() < maxLines) {
                     errors.add(line);
                 }
@@ -308,7 +365,7 @@ abstract class DistroTestSupport {
         }
         shutdownContainer();
         try {
-            deleteRecursively(distroHome.resolve("data/it-xa")); // clean XA dataset at shutdown too
+            deleteRecursively(distroHome.resolve(SAMPLE_DB_DIR)); // clean dataset at shutdown too
         } catch (IOException ignored) {
             // best effort
         }

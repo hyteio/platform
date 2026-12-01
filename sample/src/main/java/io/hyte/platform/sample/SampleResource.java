@@ -1,10 +1,15 @@
 package io.hyte.platform.sample;
 
-import javax.ws.rs.Consumes;
-import javax.ws.rs.POST;
-import javax.ws.rs.Path;
-import javax.ws.rs.Produces;
-import javax.ws.rs.core.MediaType;
+import javax.sql.DataSource;
+
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.MediaType;
 
 import org.apache.camel.ProducerTemplate;
 
@@ -15,12 +20,32 @@ import org.apache.camel.ProducerTemplate;
 @Path("/sample")
 public class SampleResource {
 
+    /** The only classes the sample's ObjectMessages may deserialize to. */
+    public static final java.util.List<String> TRUSTED_PACKAGES =
+            java.util.List.of("io.hyte.platform.sample", "java.lang", "java.util", "java.time");
+
+    /**
+     * The sample's camel-jms component: request and payload travel as JMS ObjectMessages, which
+     * Camel 4.23 disables by default; enabled here together with a trusted-package list on the
+     * connection factory ({@link #TRUSTED_PACKAGES}, instead of ActiveMQ's trustAllPackages) and
+     * the same allow-list as Camel's deserialization filter.
+     */
+    public static org.apache.camel.component.jms.JmsComponent jmsComponent(jakarta.jms.ConnectionFactory connectionFactory) {
+        org.apache.camel.component.jms.JmsComponent jms =
+                org.apache.camel.component.jms.JmsComponent.jmsComponentAutoAcknowledge(connectionFactory);
+        jms.getConfiguration().setObjectMessageEnabled(true);
+        // Camel's own check on the deserialized body (ActiveMQ's trusted packages guard the stream itself)
+        jms.getConfiguration().setDeserializationFilter(
+                "io.hyte.platform.sample.*;java.lang.*;java.util.*;java.time.*;!*");
+        return jms;
+    }
+
     /** Consumer-side endpoint: responder routes consume the plain request queue. */
     public static final String REQUEST_QUEUE = "jms:queue:sample.payload";
 
     private final ProducerTemplate producerTemplate;
     private final String requestEndpoint;
-    private final javax.sql.DataSource dataSource;
+    private final DataSource dataSource;
 
     /**
      * @param replyQueue fixed reply queue for this requester -- camel's temporary-replyTo-queue
@@ -37,7 +62,7 @@ public class SampleResource {
      * @param dataSource the container-managed DataSource for the {@code /sample/db} diagnostic
      *        endpoint; null when no in-container database is wired (JVM-side SampleServer).
      */
-    public SampleResource(ProducerTemplate producerTemplate, String replyQueue, javax.sql.DataSource dataSource) {
+    public SampleResource(ProducerTemplate producerTemplate, String replyQueue, DataSource dataSource) {
         this.producerTemplate = producerTemplate;
         this.requestEndpoint = REQUEST_QUEUE + "?replyTo=" + replyQueue + "&replyToType=Exclusive";
         this.dataSource = dataSource;
@@ -52,23 +77,35 @@ public class SampleResource {
     }
 
     /**
-     * Second execution path: enqueue the note (fire-and-forget) for the IN-CONTAINER XA consumer
-     * ({@code io.hyte.platform.sample.xa.XaQueueToDatabase}), which inserts it into the on-disk H2
-     * database inside one container-managed XA transaction.
+     * Second execution path: inserts the note into {@value #NOTES_TABLE} through the container's
+     * DataSource (a plain JDBC write; XA is deferred until a Jakarta transaction stack exists --
+     * pax-transx 0.5.4 is javax-only). The integration tests read the row back over H2 AUTO_SERVER
+     * and across restarts and crashes.
      */
     @POST
-    @Path("/xa")
-    @Consumes(MediaType.APPLICATION_JSON)
+    @Path("/db/note")
     @Produces(MediaType.APPLICATION_JSON)
-    public XaReceipt xa(SampleRequest request) {
-        producerTemplate.sendBody(XA_QUEUE, request.getNote());
-        return new XaReceipt(true, request.getNote());
+    public DbInfo dbNote(@QueryParam("content") String content) {
+        requireDataSource();
+        try (java.sql.Connection connection = dataSource.getConnection()) {
+            try (java.sql.Statement ddl = connection.createStatement()) {
+                ddl.execute("CREATE TABLE IF NOT EXISTS " + NOTES_TABLE
+                        + "(ID IDENTITY PRIMARY KEY, CONTENT VARCHAR(1024) NOT NULL)");
+            }
+            try (java.sql.PreparedStatement insert =
+                         connection.prepareStatement("INSERT INTO " + NOTES_TABLE + "(CONTENT) VALUES (?)")) {
+                insert.setString(1, content);
+                return new DbInfo(null, insert.executeUpdate());
+            }
+        } catch (java.sql.SQLException e) {
+            throw new WebApplicationException(e, 500);
+        }
     }
 
-    public static final String XA_QUEUE = "jms:queue:sample.xa";
+    public static final String NOTES_TABLE = "SAMPLE_NOTES";
 
     /**
-     * Third execution path: database diagnostics through the injected container-managed
+     * Database diagnostics through the injected container-managed
      * DataSource -- reports the H2 version actually loaded IN-CONTAINER (the wrapped h2 bundle),
      * so integration tests can pin it against the platform's h2 version property.
      */
@@ -77,7 +114,7 @@ public class SampleResource {
     @Produces(MediaType.APPLICATION_JSON)
     public DbInfo db() {
         if (dataSource == null) {
-            throw new javax.ws.rs.WebApplicationException("no in-container DataSource wired", 503);
+            throw new WebApplicationException("no in-container DataSource wired", 503);
         }
         try (java.sql.Connection connection = dataSource.getConnection();
              java.sql.Statement statement = connection.createStatement();
@@ -85,7 +122,7 @@ public class SampleResource {
             resultSet.next();
             return new DbInfo(resultSet.getString(1));
         } catch (java.sql.SQLException e) {
-            throw new javax.ws.rs.WebApplicationException(e, 500);
+            throw new WebApplicationException(e, 500);
         }
     }
 
@@ -97,7 +134,7 @@ public class SampleResource {
     @POST
     @Path("/db/load")
     @Produces(MediaType.APPLICATION_JSON)
-    public DbInfo dbLoad(@javax.ws.rs.QueryParam("rows") @javax.ws.rs.DefaultValue("10000") int rows) {
+    public DbInfo dbLoad(@QueryParam("rows") @DefaultValue("10000") int rows) {
         requireDataSource();
         char[] pad = new char[4000];
         java.util.Arrays.fill(pad, 'x');
@@ -119,7 +156,7 @@ public class SampleResource {
             }
             return new DbInfo(null, rows);
         } catch (java.sql.SQLException e) {
-            throw new javax.ws.rs.WebApplicationException(e, 500);
+            throw new WebApplicationException(e, 500);
         }
     }
 
@@ -134,7 +171,7 @@ public class SampleResource {
             long deleted = statement.executeUpdate("DELETE FROM BULK_DATA");
             return new DbInfo(null, deleted);
         } catch (java.sql.SQLException e) {
-            throw new javax.ws.rs.WebApplicationException(e, 500);
+            throw new WebApplicationException(e, 500);
         }
     }
 
@@ -154,13 +191,13 @@ public class SampleResource {
             statement.execute("SHUTDOWN COMPACT");
             return new DbInfo(null, 0);
         } catch (java.sql.SQLException e) {
-            throw new javax.ws.rs.WebApplicationException(e, 500);
+            throw new WebApplicationException(e, 500);
         }
     }
 
     private void requireDataSource() {
         if (dataSource == null) {
-            throw new javax.ws.rs.WebApplicationException("no in-container DataSource wired", 503);
+            throw new WebApplicationException("no in-container DataSource wired", 503);
         }
     }
 }

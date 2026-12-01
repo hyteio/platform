@@ -197,7 +197,7 @@
           </execution>
         </executions>
       </plugin>
-      <!-- exposes ${io.hyte.platform:sample-xa:jar} for the IT to hot-deploy into the distro -->
+      <!-- exposes ${io.hyte.platform:sample:jar} for the IT to hot-deploy into the distro -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-dependency-plugin</artifactId>
@@ -223,7 +223,7 @@
             </goals>
             <configuration>
               <!--
-                These distro ITs each boot a full karaf + ActiveMQ broker + XA and drive
+                These distro ITs each boot a full karaf + ActiveMQ broker and drive
                 request/reply over camel-jms on an in-container vm:// broker. camel-jms initialises
                 its JMS reply manager LAZILY on the first request; under CI load that init can race
                 the vm:// broker-registry lookup and leave the reply manager permanently broken
@@ -244,7 +244,7 @@
                 <hyte.pax-web.version>${hyte.pax-web.version}</hyte.pax-web.version>
                 <hyte.pax-url.version>${hyte.pax-url.version}</hyte.pax-url.version>
                 <hyte.jetty.version>${hyte.jetty.version}</hyte.jetty.version>
-                <hyte.samplexa.jar>${io.hyte.platform:sample:jar}</hyte.samplexa.jar>
+                <hyte.sample.jar>${io.hyte.platform:sample:jar}</hyte.sample.jar>
                 <hyte.h2.jar>${com.h2database:h2:jar}</hyte.h2.jar>
                 <hyte.h2.version>${hyte.h2.version}</hyte.h2.version>
               </systemPropertyVariables>

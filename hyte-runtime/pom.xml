@@ -42,21 +42,6 @@
     <groupId>org.ow2.asm</groupId>
     <artifactId>asm-util</artifactId>
   </dependency>
-  <dependency>
-    <groupId>com.sun.mail</groupId>
-    <artifactId>jakarta.mail</artifactId>
-    <version>${hyte.jakarta.mail.version}</version>
-  </dependency>
-  <dependency>
-    <groupId>org.apache.aries.transaction</groupId>
-    <artifactId>org.apache.aries.transaction.blueprint</artifactId>
-    <version>${hyte.aries.transaction.blueprint_1.version}</version>
-  </dependency>
-  <dependency>
-    <groupId>javax.enterprise</groupId>
-    <artifactId>cdi-api</artifactId>
-    <version>${hyte.javax.cdi-api.version}</version>
-  </dependency>
   <!-- End duplicate dependencies -->
   <!-- Start startup dependencies -->
   <dependency>
