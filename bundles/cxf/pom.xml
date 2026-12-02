@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>io.hyte.platform</groupId>
+    <artifactId>parent</artifactId>
+    <version>4.5.0.hyte-26490-SNAPSHOT</version>
+    <relativePath>../../parent/pom.xml</relativePath>
+  </parent>
+  <artifactId>cxf-bundles</artifactId>
+  <name>HYTE :: Platform :: Bundles :: CXF</name>
+  <packaging>pom</packaging>
+  <description>
+    Apache CXF ${hyte.cxf.version} bundles whose published Import-Package ranges cannot resolve in
+    OSGi. The 4.2 build declares jakarta.xml.bind at [5,6) (no Jakarta XML Binding 5 API exists;
+    CXF builds against 4.0.x, and 4.1.x correctly used [4,5)), and cxf-rt-frontend-jaxrs declares
+    jakarta.ws.rs at [3,4) although CXF 4.2 builds against JAX-RS 4.0; cxf-core also imports
+    jakarta.xml.ws (optional) at [3,4) against a 4.0 API, which silently breaks every CXF feature
+    class (AbstractFeature extends WebServiceFeature). Each child keeps the
+    upstream jar byte-for-byte and rewrites only the listed ranges (src/build/FixImportRanges.java);
+    a rule that no longer matches fails the build, which is the signal to drop the child.
+  </description>
+
+  <modules>
+    <module>cxf-core</module>
+    <module>cxf-rt-transports-http</module>
+    <module>cxf-rt-frontend-jaxrs</module>
+    <module>cxf-rt-management</module>
+    <module>cxf-rt-rs-extension-providers</module>
+    <module>cxf-rt-rs-service-description</module>
+  </modules>
+
+  <properties>
+    <!-- set by each child -->
+    <hyte.repack.artifact />
+    <hyte.repack.rules />
+    <hyte.repack.upstream>${project.build.directory}/upstream</hyte.repack.upstream>
+    <hyte.repack.manifest>${project.build.directory}/MANIFEST.MF</hyte.repack.manifest>
+  </properties>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-dependency-plugin</artifactId>
+          <executions>
+            <execution>
+              <id>unpack-upstream</id>
+              <phase>generate-resources</phase>
+              <goals>
+                <goal>unpack-dependencies</goal>
+              </goals>
+              <configuration>
+                <includeGroupIds>org.apache.cxf</includeGroupIds>
+                <includeArtifactIds>${hyte.repack.artifact}</includeArtifactIds>
+                <outputDirectory>${hyte.repack.upstream}</outputDirectory>
+                <overWriteReleases>true</overWriteReleases>
+              </configuration>
+            </execution>
+          </executions>
+        </plugin>
+        <plugin>
+          <groupId>org.codehaus.mojo</groupId>
+          <artifactId>exec-maven-plugin</artifactId>
+          <executions>
+            <execution>
+              <id>fix-import-ranges</id>
+              <phase>process-resources</phase>
+              <goals>
+                <goal>exec</goal>
+              </goals>
+              <configuration>
+                <executable>${java.home}/bin/java</executable>
+                <arguments>
+                  <argument>${project.basedir}/../src/build/FixImportRanges.java</argument>
+                  <argument>${hyte.repack.upstream}/META-INF/MANIFEST.MF</argument>
+                  <argument>${hyte.repack.manifest}</argument>
+                  <argument>${hyte.repack.rules}</argument>
+                </arguments>
+              </configuration>
+            </execution>
+          </executions>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-resources-plugin</artifactId>
+          <executions>
+            <execution>
+              <id>copy-upstream</id>
+              <phase>process-resources</phase>
+              <goals>
+                <goal>copy-resources</goal>
+              </goals>
+              <configuration>
+                <outputDirectory>${project.build.outputDirectory}</outputDirectory>
+                <resources>
+                  <resource>
+                    <directory>${hyte.repack.upstream}</directory>
+                    <filtering>false</filtering>
+                    <excludes>
+                      <exclude>META-INF/MANIFEST.MF</exclude>
+                    </excludes>
+                  </resource>
+                </resources>
+              </configuration>
+            </execution>
+          </executions>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-jar-plugin</artifactId>
+          <configuration>
+            <archive>
+              <!-- upstream's manifest with only the listed ranges rewritten -->
+              <manifestFile>${hyte.repack.manifest}</manifestFile>
+              <addMavenDescriptor>false</addMavenDescriptor>
+              <manifest>
+                <addDefaultEntries>false</addDefaultEntries>
+              </manifest>
+            </archive>
+            <!-- the jar plugin excludes **/package.html by default; keep every upstream entry -->
+            <excludes>
+              <exclude>nothing-excluded</exclude>
+            </excludes>
+          </configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+</project>

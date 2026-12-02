@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>io.hyte.platform</groupId>
+    <artifactId>parent</artifactId>
+    <version>4.5.0.hyte-26490-SNAPSHOT</version>
+    <relativePath>../../parent/pom.xml</relativePath>
+  </parent>
+  <artifactId>camel-bundles</artifactId>
+  <name>HYTE :: Platform :: Bundles :: Camel</name>
+  <packaging>pom</packaging>
+  <description>
+    OSGi bundles of Apache Camel ${hyte.camel.version} for the HYTE platform, built the way Apache Camel
+    Karaf builds them: upstream Camel jars carry no OSGi metadata, so each child turns one upstream jar
+    into one bundle with the same Bundle-SymbolicName camel-karaf uses, and camel-core-osgi,
+    camel-directvm, camel-vm and camel-karaf-shell are ported from camel-karaf (main, Camel 4.22.1).
+    Camel runs on the broker's Spring ${hyte.spring7.version} line: camel-jms pins its Spring imports to
+    ${hyte.spring7.osgi.range}. Only what the platform uses is built (camel-core, camel-jms and the shell
+    commands; camel-blueprint is not built: HYTE wiring is moving to SCR). Interim: once camel-karaf publishes a ${hyte.camel.version} release,
+    its bundles and features replace this module without a change of bundle or feature names.
+  </description>
+
+  <modules>
+    <!-- camel-core feature, in camel-karaf's order -->
+    <module>camel-api</module>
+    <module>camel-management-api</module>
+    <module>camel-util</module>
+    <module>camel-util-json</module>
+    <module>camel-support</module>
+    <module>camel-base</module>
+    <module>camel-base-engine</module>
+    <module>camel-management</module>
+    <module>camel-core-model</module>
+    <module>camel-core-reifier</module>
+    <module>camel-core-processor</module>
+    <module>camel-core-engine</module>
+    <module>camel-core-languages</module>
+    <module>camel-core-osgi</module>
+    <module>camel-core-catalog</module>
+    <module>camel-console</module>
+    <module>camel-cluster</module>
+    <module>camel-health</module>
+    <module>camel-xml-io</module>
+    <module>camel-xml-io-util</module>
+    <module>camel-xml-jaxp</module>
+    <!-- new in Camel 4.23 (not in camel-karaf 4.22): camel-support needs org.apache.camel.util.xml.pretty -->
+    <module>camel-xml-jaxp-util</module>
+    <module>camel-xml-jaxb</module>
+    <module>camel-tooling-model</module>
+    <module>camel-main</module>
+    <module>camel-bean</module>
+    <module>camel-browse</module>
+    <module>camel-controlbus</module>
+    <module>camel-dataformat</module>
+    <module>camel-dataset</module>
+    <module>camel-direct</module>
+    <module>camel-file</module>
+    <module>camel-language</module>
+    <module>camel-log</module>
+    <module>camel-mock</module>
+    <module>camel-ref</module>
+    <module>camel-rest</module>
+    <module>camel-saga</module>
+    <module>camel-scheduler</module>
+    <module>camel-seda</module>
+    <module>camel-stub</module>
+    <module>camel-timer</module>
+    <module>camel-validator</module>
+    <module>camel-xpath</module>
+    <module>camel-xslt</module>
+    <module>camel-directvm</module>
+    <module>camel-vm</module>
+    <module>camel-karaf-shell</module>
+    <!-- camel-jms feature -->
+    <module>camel-jms</module>
+  </modules>
+
+  <properties>
+    <!-- set by each child: the upstream org.apache.camel artifact this bundle is built from -->
+    <hyte.camel.artifact />
+    <hyte.camel.upstream.skip>false</hyte.camel.upstream.skip>
+    <hyte.camel.upstream.excludes>META-INF/MANIFEST.MF,META-INF/maven/**</hyte.camel.upstream.excludes>
+    <hyte.camel.upstream>${project.build.directory}/upstream</hyte.camel.upstream>
+
+    <hyte.osgi.symbolic.name>${hyte.camel.artifact}</hyte.osgi.symbolic.name>
+    <hyte.osgi.export>org.apache.camel*;version=${hyte.camel.version};-noimport:=true</hyte.osgi.export>
+    <!-- a child adding imports writes them first: <hyte.osgi.import>x;resolution:=optional,${hyte.camel.osgi.import.defaults}</hyte.osgi.import> -->
+    <hyte.camel.osgi.import.defaults>org.apache.camel.*;version="${hyte.camel.osgi.range}"</hyte.camel.osgi.import.defaults>
+    <hyte.osgi.import>${hyte.camel.osgi.import.defaults}</hyte.osgi.import>
+    <!-- the packages copied into the bundle. Must be explicit: with no classes of its own in
+         target/classes, maven-bundle-plugin defaults Private-Package to !*, which bnd applies before
+         Export-Package and so drops every package -->
+    <hyte.camel.osgi.private>org.apache.camel*</hyte.camel.osgi.private>
+  </properties>
+
+  <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <!-- upstream META-INF (ServiceLoader and Camel factory-finder entries, LICENSE, NOTICE); classes
+           and the resources beside them come in through Export-Package from the upstream jar -->
+      <resource>
+        <directory>${hyte.camel.upstream}</directory>
+        <filtering>false</filtering>
+      </resource>
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>unpack-upstream-meta-inf</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>unpack-dependencies</goal>
+            </goals>
+            <configuration>
+              <skip>${hyte.camel.upstream.skip}</skip>
+              <includeGroupIds>org.apache.camel</includeGroupIds>
+              <includeArtifactIds>${hyte.camel.artifact}</includeArtifactIds>
+              <includes>META-INF/**</includes>
+              <excludes>${hyte.camel.upstream.excludes}</excludes>
+              <outputDirectory>${hyte.camel.upstream}</outputDirectory>
+              <overWriteReleases>true</overWriteReleases>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.felix</groupId>
+        <artifactId>maven-bundle-plugin</artifactId>
+        <configuration>
+          <instructions>
+            <Bundle-Version>${hyte.camel.version}</Bundle-Version>
+            <Bundle-Description>Apache Camel ${hyte.camel.version} ${hyte.camel.artifact} as an OSGi bundle (HYTE build; see camel-bundles)</Bundle-Description>
+            <Implementation-Title>${project.name}</Implementation-Title>
+            <Private-Package>${hyte.camel.osgi.private}</Private-Package>
+            <Bundle-License>Apache License 2.0</Bundle-License>
+            <!-- camel-bean overlays one class on its upstream package: the class compiled here wins -->
+            <_split-package>merge-first</_split-package>
+          </instructions>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

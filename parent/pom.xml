@@ -4,7 +4,7 @@
     <parent>
         <groupId>io.hyte.platform</groupId>
         <artifactId>build</artifactId>
-        <version>4.4.11.hyte-26370-SNAPSHOT</version>
+        <version>4.5.0.hyte-26490-SNAPSHOT</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>parent</artifactId>
@@ -12,107 +12,98 @@
     <packaging>pom</packaging>
     <properties>
         <!-- frameworks -->
-        <hyte.activemq.version>5.19.11</hyte.activemq.version>
-        <hyte.camel.version>3.22.4</hyte.camel.version>
-        <hyte.cxf.version>3.6.12</hyte.cxf.version>
-        <hyte.jetty.version>9.4.58.v20250814</hyte.jetty.version>
-        <hyte.karaf.version>4.4.11</hyte.karaf.version>
-        <hyte.pax-url.version>2.7.1</hyte.pax-url.version>
-        <hyte.spring.version>5.3.39</hyte.spring.version>
-        <hyte.spring.bundles.version>${hyte.spring.version}_2</hyte.spring.bundles.version>
-        <hyte.spring.feature.version>${hyte.spring.version}.2</hyte.spring.feature.version>
+        <hyte.activemq.version>6.4.0</hyte.activemq.version>
+        <!-- upstream Camel jars, bundled by bundles/camel (camel-karaf has no ${hyte.camel.version} release yet) -->
+        <hyte.camel.version>4.23.0</hyte.camel.version>
+        <hyte.camel.osgi.range>[4.23,4.24)</hyte.camel.osgi.range>
+        <hyte.cxf.version>4.2.4</hyte.cxf.version>
+        <hyte.jetty.version>12.1.14</hyte.jetty.version>
+        <hyte.karaf.version>4.5.0</hyte.karaf.version>
+        <hyte.pax-url.version>3.0.3</hyte.pax-url.version>
+        <!-- the platform's one Spring line (broker and Camel): upstream jars wrapped at install
+             (hyte-spring7, hyte-spring7-jms features); never spring-web -->
+        <hyte.spring7.version>7.0.9</hyte.spring7.version>
+        <hyte.spring7.osgi.range>[7.0,8)</hyte.spring7.osgi.range>
+        <!-- Spring ${hyte.spring7.version}'s own micrometer-observation version (compile dependency of spring-context, spring-jms) -->
+        <hyte.micrometer.version>1.16.7</hyte.micrometer.version>
         <hyte.h2.version>2.5.250</hyte.h2.version>
-        <!-- api and specs -->
-        <hyte.jakarta.xml.bind-api.version>2.3.3</hyte.jakarta.xml.bind-api.version>
-        <hyte.jakarta.annotation-api.version>1.3.5</hyte.jakarta.annotation-api.version>
-        <hyte.jakarta.el-api.version>3.0.3</hyte.jakarta.el-api.version>
-        <hyte.javax.jms-api.version>2.0.1</hyte.javax.jms-api.version>
-        <hyte.jakarta.mail-api.version>1.6.8</hyte.jakarta.mail-api.version>
-        <hyte.jakarta.mail.version>1.6.8</hyte.jakarta.mail.version>
-        <hyte.jakarta.servlet-api.version>4.0.4</hyte.jakarta.servlet-api.version>
-        <hyte.jakarta.ws.rs-api.version>2.1.5</hyte.jakarta.ws.rs-api.version>
-        <!-- hyte.javax.servlet-api.version>3.1.0</hyte.javax.servlet-api.version -->
-        <!-- hyte.javax.websocket-api.version>1.1</hyte.javax.websocket-api.version -->
+        <!--
+            Jakarta API set (fixed). Exactly one upstream jakarta.* API jar per spec, and a named
+            provider for each. Not allowed on this line: org.apache.geronimo.specs,
+            org.apache.servicemix.specs, servicemix javax-* spec bundles,
+            org.eclipse.jetty.toolchain spec jars, javax.* spec jars, com.sun.activation/com.sun.mail.
+            Version-alias fragments that attach to these exact bundles (pax-web-compatibility-*)
+            are allowed: they add no second exporter.
+
+            spec               provider
+            activation         - (API only; angus-activation if a DataContentHandler is needed)
+            annotation         - (API only)
+            cdi (+lang-model)  - (API only: required by jakarta.transaction-api's @TransactionScoped)
+            el                 pax-web-jsp
+            inject             - (API only: required by cdi-api)
+            interceptor        - (API only: required by transaction-api and cdi-api)
+            jms                activemq-osgi
+            resource           activemq-osgi (activemq-ra)
+            servlet            Jetty ${hyte.jetty.version} ee10 (pax-web) and ee11 (broker transports)
+            transaction        - (XA deferred)
+            ws.rs              Apache CXF ${hyte.cxf.version} (hyte-rest)
+            xml.ws (+soap)     - (API only: every CXF feature extends jakarta.xml.ws.WebServiceFeature)
+            websocket(+client) Jetty ${hyte.jetty.version}
+            xml.bind           org.glassfish.jaxb:jaxb-runtime (Karaf framework feature)
+        -->
+        <hyte.jakarta.activation-api.version>2.1.4</hyte.jakarta.activation-api.version>
+        <hyte.jakarta.annotation-api.version>3.0.0</hyte.jakarta.annotation-api.version>
+        <hyte.jakarta.el-api.version>6.0.1</hyte.jakarta.el-api.version>
+        <hyte.jakarta.enterprise.cdi-api.version>4.1.0</hyte.jakarta.enterprise.cdi-api.version>
+        <hyte.jakarta.enterprise.lang-model.version>4.1.0</hyte.jakarta.enterprise.lang-model.version>
+        <hyte.jakarta.inject-api.version>2.0.1</hyte.jakarta.inject-api.version>
+        <hyte.jakarta.interceptor-api.version>2.2.0</hyte.jakarta.interceptor-api.version>
+        <hyte.jakarta.jms-api.version>3.1.0</hyte.jakarta.jms-api.version>
+        <hyte.jakarta.resource-api.version>2.1.0</hyte.jakarta.resource-api.version>
+        <hyte.jakarta.servlet-api.version>6.1.0</hyte.jakarta.servlet-api.version>
+        <hyte.jakarta.transaction-api.version>2.0.1</hyte.jakarta.transaction-api.version>
+        <hyte.jakarta.websocket-api.version>2.2.0</hyte.jakarta.websocket-api.version>
+        <hyte.jakarta.ws.rs-api.version>4.0.0</hyte.jakarta.ws.rs-api.version>
+        <hyte.jakarta.xml.bind-api.version>4.0.5</hyte.jakarta.xml.bind-api.version>
+        <hyte.jakarta.xml.soap-api.version>3.0.2</hyte.jakarta.xml.soap-api.version>
+        <hyte.jakarta.xml.ws-api.version>4.0.3</hyte.jakarta.xml.ws-api.version>
         <!-- pax versions -->
-        <hyte.pax-cdi.version>1.1.4</hyte.pax-cdi.version>
-        <hyte.pax-logging.version>2.3.3</hyte.pax-logging.version>
+        <hyte.pax-logging.version>2.3.5</hyte.pax-logging.version>
         <hyte.pax-swissbox.version>1.8.5</hyte.pax-swissbox.version>
-        <hyte.pax-transx.version>0.5.4</hyte.pax-transx.version>
-        <hyte.pax-web.version>8.0.37</hyte.pax-web.version>
+        <hyte.pax-web.version>11.1.4</hyte.pax-web.version>
         <!-- lib dependencies -->
-        <hyte.activeio-core.version>3.1.4</hyte.activeio-core.version>
-        <hyte.aries.transaction.blueprint_1.version>1.1.1</hyte.aries.transaction.blueprint_1.version>
-        <hyte.aries.transaction.blueprint_2.version>2.3.0</hyte.aries.transaction.blueprint_2.version>
-        <hyte.aries.util.version>1.1.3</hyte.aries.util.version>
         <hyte.asm.version>9.9.1</hyte.asm.version>
-        <hyte.cdi-api.version>2.0.SP1</hyte.cdi-api.version>
+        <!-- matches Karaf 4.5.0's bcprov/bcpkix/bcutil; bctls is required by cxf-rt-transports-http -->
+        <hyte.bouncycastle.version>1.87</hyte.bouncycastle.version>
         <hyte.commons-codec.version>1.22.1</hyte.commons-codec.version>
-        <hyte.commons-collection.version>3.2.2</hyte.commons-collection.version>
         <hyte.commons-io.version>2.22.0</hyte.commons-io.version>
         <!-- hyte.commons-lang.version>2.6</hyte.commons-lang.version -->
-        <hyte.commons-lang3.version>3.20.0</hyte.commons-lang3.version>
-        <hyte.commons-pool2.version>2.12.1</hyte.commons-pool2.version>
-        <hyte.ecj.version>3.26.0</hyte.ecj.version>
-        <hyte.geronimo-connector.version>3.1.4</hyte.geronimo-connector.version>
-        <hyte.geronimo-j2ee-connector_1.6_spec.version>1.0</hyte.geronimo-j2ee-connector_1.6_spec.version>
-        <hyte.geronimo-j2ee-management_1.1_spec.version>1.0.1</hyte.geronimo-j2ee-management_1.1_spec.version>
-        <hyte.geronimo-jms_2.0.spec.version>1.0-alpha-2</hyte.geronimo-jms_2.0.spec.version>
-        <hyte.geronimo-jpa_2.0.spec.version>1.1</hyte.geronimo-jpa_2.0.spec.version>
-        <hyte.geronimo-jta_1.1_spec.version>1.1.1</hyte.geronimo-jta_1.1_spec.version>
-        <hyte.geronimo-osgi-registry.version>1.1</hyte.geronimo-osgi-registry.version>
-        <hyte.geronimo-validation_1.0_spec.version>1.1</hyte.geronimo-validation_1.0_spec.version>
-        <hyte.geronimo-ws-metadata_2.0_spec.version>1.1.3</hyte.geronimo-ws-metadata_2.0_spec.version>
-        <hyte.hapi-fhir.version>3.5.0</hyte.hapi-fhir.version>
-        <hyte.hibernate.version>6.2.1.Final</hyte.hibernate.version>
-        <hyte.istack-commons-runtime.version>3.0.12</hyte.istack-commons-runtime.version>
-        <hyte.jackson.version>2.22.2</hyte.jackson.version>
+        <hyte.commons-lang3.version>3.22.0</hyte.commons-lang3.version>
+        <hyte.commons-pool2.version>2.13.1</hyte.commons-pool2.version>
+        <hyte.ecj.version>3.46.100</hyte.ecj.version>
+        <hyte.jasypt.version>1.9.3</hyte.jasypt.version>
+        <hyte.jackson.version>2.22.4</hyte.jackson.version>
         <hyte.jackson-annotations.version>2.22</hyte.jackson-annotations.version>
-        <hyte.jakarta.activation-api.version>1.2.2</hyte.jakarta.activation-api.version>
-        <hyte.jakarta.activation.version>1.2.2</hyte.jakarta.activation.version>
-        <hyte.jakarta.jws-api.version>2.1.0</hyte.jakarta.jws-api.version>
-        <hyte.jakarta.websocket-api.version>1.1.2</hyte.jakarta.websocket-api.version>
-        <hyte.jakarta.xml.ws-api.version>2.3.2</hyte.jakarta.xml.ws-api.version>
-        <hyte.javax.cdi-api.version>1.2</hyte.javax.cdi-api.version>
-        <hyte.javax.interceptor-api.version>1.2.2</hyte.javax.interceptor-api.version>
-        <hyte.javax.servlet-api.version>3.1.0</hyte.javax.servlet-api.version>
-        <hyte.javax.transaction-api.version>1.2</hyte.javax.transaction-api.version>
-        <hyte.jaxb2-basics-runtime.version>0.12.0</hyte.jaxb2-basics-runtime.version>
+        <!-- activemq-osgi 6.4.0 imports org.jspecify.annotations (mandatory) on JDK 24+ via its versions/24 supplemental manifest -->
+        <hyte.jspecify.version>1.0.0</hyte.jspecify.version>
+        <!-- jaxb-tools (org.jvnet.jaxb, formerly org.jvnet.jaxb2_commons:jaxb2-basics): the Jakarta / JAXB 4 line -->
+        <hyte.jaxb-plugins.version>4.0.16</hyte.jaxb-plugins.version>
+        <!-- upstream xstream is an OSGi bundle with javax.activation optional; the servicemix wrap requires javax.activation -->
+        <hyte.xstream.version>1.4.21</hyte.xstream.version>
         <hyte.jettison.version>1.5.7</hyte.jettison.version>
         <hyte.junit.version>4.13.2</hyte.junit.version>
         <hyte.lmax.version>3.4.4</hyte.lmax.version>
         <hyte.log4j2.version>2.24.3</hyte.log4j2.version>
         <hyte.slf4j.version>2.0.6</hyte.slf4j.version>
         <hyte.slf4j.version.range>[2,3)</hyte.slf4j.version.range>
-        <hyte.smx.bundles.aopalliance.version>1.0_6</hyte.smx.bundles.aopalliance.version>
-        <hyte.smx.bundles.fastinfoset.version>1.2.18_1</hyte.smx.bundles.fastinfoset.version>
         <hyte.smx.bundles.jasypt.version>1.9.3_1</hyte.smx.bundles.jasypt.version>
         <hyte.smx.bundles.jasypt-spring31.version>1.9.3_1</hyte.smx.bundles.jasypt-spring31.version>
-        <hyte.smx.bundles.javax-el-3.0.0.version>3.0.0_1</hyte.smx.bundles.javax-el-3.0.0.version>
-        <hyte.smx.bundles.javax-inject.version>1_3</hyte.smx.bundles.javax-inject.version>
-        <hyte.smx.bundles.javax-websocket-api>1.1_1</hyte.smx.bundles.javax-websocket-api>
-        <hyte.smx.bundles.jaxb-runtime.version>2.3.2_2</hyte.smx.bundles.jaxb-runtime.version>
-        <hyte.smx.bundles.jaxb-xjc.version>2.3.2_2</hyte.smx.bundles.jaxb-xjc.version>
-        <hyte.smx.bundles.spring.version>${hyte.spring.bundles.version}</hyte.smx.bundles.spring.version>
-        <hyte.smx.bundles.velocity.version>1.7_6</hyte.smx.bundles.velocity.version>
-        <hyte.smx.bundles.xerces.version>2.12.2_1</hyte.smx.bundles.xerces.version>
-        <hyte.smx.bundles.xmlresolver.version>1.2_5</hyte.smx.bundles.xmlresolver.version>
         <hyte.smx.bundles.xpp3.version>1.1.4c_5</hyte.smx.bundles.xpp3.version>
-        <hyte.smx.bundles.xstream.version>1.4.21_1</hyte.smx.bundles.xstream.version>
-        <hyte.smx.specs.activation-api-1.1.version>2.9.0</hyte.smx.specs.activation-api-1.1.version>
-        <hyte.smx.specs.jaxb-api-2.3.version>2.3_3</hyte.smx.specs.jaxb-api-2.3.version>
-        <hyte.smx.specs.jaxrs-api-2.1.version>2.9.1</hyte.smx.specs.jaxrs-api-2.1.version>
-        <hyte.smx.specs.jaxws-api-2.3.version>2.3_3</hyte.smx.specs.jaxws-api-2.3.version>
-        <hyte.smx.specs.javax-el-3.0.0.version>3.0.0_1</hyte.smx.specs.javax-el-3.0.0.version>
-        <hyte.smx.specs.saaj-api-1.4.version>1.4_1</hyte.smx.specs.saaj-api-1.4.version>
-        <hyte.smx.specs.stax-api-1.0.version>2.9.0</hyte.smx.specs.stax-api-1.0.version>
-        <hyte.smx.specs.stax-api-1.2.version>2.9.0</hyte.smx.specs.stax-api-1.2.version>
         <hyte.snakeyaml.version>2.6</hyte.snakeyaml.version>
         <hyte.snakeyaml-engine.version>2.10</hyte.snakeyaml-engine.version>
-        <hyte.stax-ex.version>1.8.3</hyte.stax-ex.version>
-        <hyte.stax2-api.version>4.2.2</hyte.stax2-api.version>
-        <hyte.xmlschema-core.version>2.3.2</hyte.xmlschema-core.version>
-        <hyte.woodstox-core.version>6.6.2</hyte.woodstox-core.version>
-        <hyte.woodstox-core-asl.version>4.4.1</hyte.woodstox-core-asl.version>
+        <hyte.stax2-api.version>4.3.2</hyte.stax2-api.version>
+        <hyte.xmlschema-core.version>2.3.3</hyte.xmlschema-core.version>
+        <hyte.woodstox-core.version>7.2.2</hyte.woodstox-core.version>
         <!-- OSGi Bundle defaults -->
         <hyte.osgi.version>${project.version}</hyte.osgi.version>
         <hyte.osgi.export />

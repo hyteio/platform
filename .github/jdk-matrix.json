@@ -1,0 +1,4 @@
+{
+  "vendors": ["temurin"],
+  "versions": ["25", "27"]
+}

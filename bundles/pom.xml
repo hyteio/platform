@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>io.hyte.platform</groupId>
+    <artifactId>parent</artifactId>
+    <version>4.5.0.hyte-26490-SNAPSHOT</version>
+    <relativePath>../parent/pom.xml</relativePath>
+  </parent>
+  <artifactId>bundles</artifactId>
+  <name>HYTE :: Platform :: Bundles</name>
+  <packaging>pom</packaging>
+  <description>
+    HYTE re-packages of upstream jars that cannot be deployed to OSGi as published: the upstream
+    content is kept byte-for-byte and only OSGi metadata is added or corrected. Each child says
+    what it changes and why, so it can be dropped once upstream ships a usable bundle.
+  </description>
+  <modules>
+    <module>activemq-osgi</module>
+    <module>cxf</module>
+    <module>camel</module>
+  </modules>
+</project>

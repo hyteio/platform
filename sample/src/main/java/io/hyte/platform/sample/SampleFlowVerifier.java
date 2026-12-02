@@ -55,7 +55,7 @@ public final class SampleFlowVerifier {
                 "stringCollection must serialize as a JSON array");
 
         // --- full round trip: deserialize with the same HYTE configuration (UNWRAP_ROOT_VALUE) ---
-        ObjectMapper mapper = HyteJackson.newObjectMapper();
+        ObjectMapper mapper = HYTEJackson.newObjectMapper();
         SamplePayload payload = mapper.readValue(responseJson, SamplePayload.class);
         checkEquals(Byte.MIN_VALUE, payload.getByteMin(), "byteMin");
         checkEquals(Byte.MAX_VALUE, payload.getByteMax(), "byteMax");
@@ -89,17 +89,16 @@ public final class SampleFlowVerifier {
     }
 
     /**
-     * Second execution path: POST the note to /sample/xa (which enqueues it for the in-container XA
-     * consumer) and assert the root-wrapped receipt. Database/DLQ outcomes are asserted by the caller,
-     * which knows the container's paths.
+     * Second execution path: POST the note to /sample/db/note (a JDBC insert in-container) and
+     * assert the root-wrapped receipt. Database outcomes are asserted by the caller, which knows
+     * the container's paths.
      */
-    public static void submitXa(String baseAddress, String note) throws Exception {
-        String responseJson = post(baseAddress + "/sample/xa",
-                "{\"SampleRequest\":{\"note\":\"" + note + "\"}}");
+    public static void writeNote(String baseAddress, String note) throws Exception {
+        String responseJson = post(baseAddress + "/sample/db/note?content="
+                + java.net.URLEncoder.encode(note, StandardCharsets.UTF_8), "");
         String flat = responseJson.replaceAll("\\s", "");
-        check(flat.startsWith("{\"XaReceipt\":{"), "XA receipt must be root-wrapped, got: " + head(responseJson));
-        check(flat.contains("\"queued\":true"), "XA receipt must confirm queued");
-        check(flat.contains("\"content\":\"" + note + "\""), "XA receipt must echo the note");
+        check(flat.startsWith("{\"DbInfo\":{"), "note receipt must be root-wrapped, got: " + head(responseJson));
+        check(flat.contains("\"rows\":1"), "note receipt must report one inserted row, got: " + head(responseJson));
     }
 
     private static void check(boolean condition, String message) {

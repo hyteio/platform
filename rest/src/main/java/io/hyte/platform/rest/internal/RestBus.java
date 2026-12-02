@@ -1,0 +1,164 @@
+/*
+ * Licensed under the Apache License, Version 2.0.
+ */
+package io.hyte.platform.rest.internal;
+
+import java.util.Arrays;
+import java.util.Dictionary;
+import java.util.HashSet;
+import java.util.Hashtable;
+import java.util.List;
+
+import io.hyte.platform.rest.RestConstants;
+import jakarta.servlet.Servlet;
+import jakarta.ws.rs.ext.RuntimeDelegate;
+import org.apache.cxf.Bus;
+import org.apache.cxf.bus.extension.ExtensionManagerBus;
+import org.apache.cxf.ext.logging.LoggingFeature;
+import org.apache.cxf.feature.Feature;
+import org.apache.cxf.jaxrs.impl.RuntimeDelegateImpl;
+import org.apache.cxf.management.counters.CounterRepository;
+import org.apache.cxf.management.jmx.InstrumentationManagerImpl;
+import org.apache.cxf.transport.servlet.CXFNonSpringServlet;
+import org.osgi.framework.BundleContext;
+import org.osgi.framework.ServiceRegistration;
+import org.osgi.service.component.annotations.Activate;
+import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.Deactivate;
+import org.osgi.service.metatype.annotations.AttributeDefinition;
+import org.osgi.service.metatype.annotations.Designate;
+import org.osgi.service.metatype.annotations.ObjectClassDefinition;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * The platform CXF bus: one bus for every HYTE JAX-RS endpoint, with JMX instrumentation and
+ * switchable message logging, served by a CXF servlet registered through the Jakarta Servlet
+ * Whiteboard at {@code context.path}. The bus is published as an {@link Bus} service carrying
+ * {@value RestConstants#BUS}; endpoints bind to it. A configuration change rebuilds the bus and,
+ * through their static reference, every endpoint on it.
+ */
+@Component(configurationPid = RestConstants.BUS_PID, service = {}, immediate = true)
+@Designate(ocd = RestBus.Config.class)
+public class RestBus {
+
+    @ObjectClassDefinition(name = "HYTE REST bus", description = "Platform CXF bus and servlet for HYTE JAX-RS endpoints")
+    public @interface Config {
+
+        @AttributeDefinition(description = "Bus id; endpoints select it with bus.target=(hyte.rest.bus=<id>)")
+        String bus_id() default "hyte";
+
+        @AttributeDefinition(description = "Servlet context path all endpoint addresses are relative to")
+        String context_path() default "/api";
+
+        @AttributeDefinition(description = "Register CXF bus, endpoint and counter MBeans on the platform MBeanServer")
+        boolean jmx_enabled() default true;
+
+        @AttributeDefinition(description = "Log every request and response (CXF LoggingFeature)")
+        boolean logging_enabled() default false;
+
+        @AttributeDefinition(description = "Pretty-print logged XML/JSON payloads")
+        boolean logging_pretty() default false;
+
+        @AttributeDefinition(description = "HTTP headers whose values are masked in the message log")
+        String[] logging_sensitive_headers() default {"Authorization", "Proxy-Authorization", "Cookie", "Set-Cookie"};
+    }
+
+    private static final Logger LOG = LoggerFactory.getLogger(RestBus.class);
+
+    private CxfExtensionTracker extensions;
+    private ExtensionManagerBus bus;
+    private ServiceRegistration<Servlet> servletRegistration;
+    private ServiceRegistration<Bus> busRegistration;
+
+    @Activate
+    void activate(BundleContext context, Config config) {
+        try {
+            start(context, config);
+        } catch (RuntimeException | LinkageError e) {
+            // SCR records the failure on the component but does not reliably log it; operators need it in the log
+            LOG.error("HYTE REST bus '{}' failed to start", config.bus_id(), e);
+            deactivate();
+            throw e;
+        }
+    }
+
+    private void start(BundleContext context, Config config) {
+        extensions = new CxfExtensionTracker(context);
+        extensions.open();
+        // CXF's JAX-RS runtime; the API's own lookup goes through the thread context class loader
+        RuntimeDelegate.setInstance(new RuntimeDelegateImpl());
+
+        ClassLoader previous = Thread.currentThread().getContextClassLoader();
+        Thread.currentThread().setContextClassLoader(RestBus.class.getClassLoader());
+        try {
+            bus = new ExtensionManagerBus(null, null, RestBus.class.getClassLoader());
+            bus.setId(config.bus_id());
+            if (config.logging_enabled()) {
+                LoggingFeature logging = new LoggingFeature();
+                logging.setPrettyLogging(config.logging_pretty());
+                // CXF logs every header verbatim by default, Basic credentials included
+                logging.setSensitiveProtocolHeaderNames(new HashSet<>(Arrays.asList(config.logging_sensitive_headers())));
+                bus.setFeatures(List.<Feature>of(logging));
+            }
+            bus.initialize();
+            if (config.jmx_enabled()) {
+                InstrumentationManagerImpl instrumentation = new InstrumentationManagerImpl();
+                instrumentation.setBus(bus);
+                instrumentation.setEnabled(true);
+                instrumentation.setUsePlatformMBeanServer(true);
+                instrumentation.init();
+                new CounterRepository().setBus(bus);
+            }
+        } finally {
+            Thread.currentThread().setContextClassLoader(previous);
+        }
+
+        CXFNonSpringServlet servlet = new CXFNonSpringServlet();
+        servlet.setBus(bus);
+        String contextPath = normalize(config.context_path());
+        Dictionary<String, Object> servletProps = new Hashtable<>();
+        servletProps.put("osgi.http.whiteboard.servlet.pattern", contextPath + "/*");
+        servletProps.put("osgi.http.whiteboard.servlet.name", "hyte-rest-" + config.bus_id());
+        servletProps.put("osgi.http.whiteboard.servlet.asyncSupported", Boolean.TRUE);
+        servletRegistration = context.registerService(Servlet.class, servlet, servletProps);
+
+        Dictionary<String, Object> busProps = new Hashtable<>();
+        busProps.put(RestConstants.BUS, config.bus_id());
+        busProps.put("hyte.rest.context.path", contextPath);
+        busRegistration = context.registerService(Bus.class, bus, busProps);
+        LOG.info("HYTE REST bus '{}' serving {}/* (jmx={}, logging={})", config.bus_id(), contextPath,
+                config.jmx_enabled(), config.logging_enabled());
+    }
+
+    @Deactivate
+    void deactivate() {
+        unregister(busRegistration);
+        unregister(servletRegistration);
+        if (bus != null) {
+            bus.shutdown(true);
+        }
+        if (extensions != null) {
+            extensions.close();
+        }
+    }
+
+    private static void unregister(ServiceRegistration<?> registration) {
+        if (registration != null) {
+            try {
+                registration.unregister();
+            } catch (IllegalStateException alreadyGone) {
+                // bundle stopping
+            }
+        }
+    }
+
+    static String normalize(String path) {
+        String p = path == null ? "" : path.trim();
+        if (p.isEmpty() || "/".equals(p)) {
+            return "";
+        }
+        p = p.startsWith("/") ? p : "/" + p;
+        return p.endsWith("/") ? p.substring(0, p.length() - 1) : p;
+    }
+}

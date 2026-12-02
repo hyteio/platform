@@ -8,7 +8,6 @@ import org.apache.activemq.ActiveMQConnectionFactory;
 import org.apache.camel.CamelContext;
 import org.apache.camel.ProducerTemplate;
 import org.apache.camel.builder.RouteBuilder;
-import org.apache.camel.component.jms.JmsComponent;
 import org.apache.camel.impl.DefaultCamelContext;
 import org.apache.cxf.Bus;
 import org.apache.cxf.BusFactory;
@@ -17,7 +16,7 @@ import org.apache.cxf.management.InstrumentationManager;
 import org.apache.cxf.management.jmx.InstrumentationManagerImpl;
 import org.apache.cxf.jaxrs.JAXRSServerFactoryBean;
 
-import com.fasterxml.jackson.jaxrs.json.JacksonJsonProvider;
+import com.fasterxml.jackson.jakarta.rs.json.JacksonJsonProvider;
 
 /**
  * Wires the full alignment sample: an embedded ActiveMQ broker (vm://), a Camel context with a
@@ -41,10 +40,11 @@ public class SampleServer implements AutoCloseable {
 
     public SampleServer(int httpPort, String brokerUrl) throws Exception {
         ActiveMQConnectionFactory connectionFactory = new ActiveMQConnectionFactory(brokerUrl);
-        connectionFactory.setTrustAllPackages(true); // payload travels as an ObjectMessage
+        // the payload travels as an ObjectMessage: deserialize only the sample's own types
+        connectionFactory.setTrustedPackages(SampleResource.TRUSTED_PACKAGES);
 
         camelContext = new DefaultCamelContext();
-        camelContext.addComponent("jms", JmsComponent.jmsComponentAutoAcknowledge(connectionFactory));
+        camelContext.addComponent("jms", SampleResource.jmsComponent(connectionFactory));
         camelContext.addRoutes(new RouteBuilder() {
             @Override
             public void configure() {
@@ -72,7 +72,7 @@ public class SampleServer implements AutoCloseable {
         factory.setBus(bus);
         factory.setAddress(baseAddress);
         factory.setServiceBean(new SampleResource(producerTemplate, "sample.payload.reply.external"));
-        factory.setProviders(Collections.singletonList(new JacksonJsonProvider(HyteJackson.newObjectMapper())));
+        factory.setProviders(Collections.singletonList(new JacksonJsonProvider(HYTEJackson.newObjectMapper())));
         cxfServer = factory.create();
     }
 
@@ -95,7 +95,6 @@ public class SampleServer implements AutoCloseable {
                 + " Camel MBeans, " + mbs.queryNames(new javax.management.ObjectName("org.apache.cxf:*"), null).size()
                 + " CXF MBeans registered (attach jconsole to this JVM to browse)");
         System.out.println("Sample alignment server: POST " + server.getBaseAddress() + "/sample/payload");
-        System.out.println("XA execution path:       POST " + server.getBaseAddress() + "/sample/xa");
         Thread.currentThread().join();
     }
 }

@@ -57,6 +57,8 @@
 			<outputDirectory>hyte-runtime-${project.version}</outputDirectory>
 			<excludes>
 				<exclude>**/bin/*.bat</exclude>
+				<!-- Karaf's example projects build on upstream features HYTE does not ship -->
+				<exclude>examples/**</exclude>
 				<exclude>**/maven-metadata-local.xml</exclude>
 				<exclude>**/_remote.repositories</exclude>
 				<!-- pax-web ships from the repo overlay at ${hyte.pax-web.version}; drop karaf's copy -->

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>io.hyte.platform</groupId>
+    <artifactId>camel-bundles</artifactId>
+    <version>4.5.0.hyte-26490-SNAPSHOT</version>
+  </parent>
+  <artifactId>hyte-camel-core-osgi</artifactId>
+  <name>HYTE :: Platform :: Bundles :: Camel :: camel-core-osgi</name>
+  <description>
+    Camel's OSGi runtime from Apache Camel Karaf (core/camel-core-osgi): the extender that finds
+    components, languages, data formats and type converters in other bundles, and the OSGi CamelContext.
+  </description>
+  <packaging>bundle</packaging>
+  <properties>
+    <hyte.camel.artifact>camel-core-osgi</hyte.camel.artifact>
+    <hyte.camel.upstream.skip>true</hyte.camel.upstream.skip>
+    <hyte.osgi.export>org.apache.camel.karaf.core*;version=${hyte.camel.version};-noimport:=true</hyte.osgi.export>
+    <hyte.osgi.import>org.osgi.service.event;resolution:=optional,${hyte.camel.osgi.import.defaults}</hyte.osgi.import>
+    <hyte.camel.osgi.private>org.apache.camel.karaf.core*</hyte.camel.osgi.private>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-core-engine</artifactId>
+      <version>${hyte.camel.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-core-model</artifactId>
+      <version>${hyte.camel.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.osgi</groupId>
+      <artifactId>osgi.core</artifactId>
+      <version>8.0.0</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.osgi</groupId>
+      <artifactId>org.osgi.service.event</artifactId>
+      <version>1.4.1</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+      <version>${hyte.slf4j.version}</version>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
+  <build>
+    <resources>
+      <resource>
+        <directory>../src/main/resources</directory>
+      </resource>
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.felix</groupId>
+        <artifactId>maven-bundle-plugin</artifactId>
+        <configuration>
+          <instructions>
+            <Bundle-Activator>org.apache.camel.karaf.core.Activator</Bundle-Activator>
+            <Provide-Capability>osgi.extender;osgi.extender="org.apache.camel";uses:="org.apache.camel.karaf.core";version:Version="${hyte.camel.version}"</Provide-Capability>
+          </instructions>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

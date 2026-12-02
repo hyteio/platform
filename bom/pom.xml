@@ -3,7 +3,7 @@
 	<parent>
 		<groupId>io.hyte.platform</groupId>
 		<artifactId>parent</artifactId>
-		<version>4.4.11.hyte-26370-SNAPSHOT</version>
+		<version>4.5.0.hyte-26490-SNAPSHOT</version>
 		<relativePath>../parent/pom.xml</relativePath>
 	</parent>
 	<artifactId>bom</artifactId>
@@ -49,13 +49,6 @@
 				<scope>import</scope>
 			</dependency>
 			<dependency>
-				<groupId>org.apache.camel.karaf</groupId>
-				<artifactId>camel-karaf-bom</artifactId>
-				<version>${hyte.camel.version}</version>
-				<type>pom</type>
-				<scope>import</scope>
-			</dependency>
-			<dependency>
 				<groupId>org.ow2.asm</groupId>
 				<artifactId>asm-bom</artifactId>
 				<version>${hyte.asm.version}</version>
@@ -73,19 +66,9 @@
 				<version>${hyte.commons-pool2.version}</version>
 			</dependency>
 			<dependency>
-				<groupId>javax.jms</groupId>
-				<artifactId>javax.jms-api</artifactId>
-				<version>${hyte.javax.jms-api.version}</version>
-			</dependency>
-			<dependency>
 				<groupId>jakarta.activation</groupId>
 				<artifactId>jakarta.activation-api</artifactId>
 				<version>${hyte.jakarta.activation-api.version}</version>
-			</dependency>
-			<dependency>
-				<groupId>com.sun.activation</groupId>
-				<artifactId>jakarta.activation</artifactId>
-				<version>${hyte.jakarta.activation.version}</version>
 			</dependency>
 			<dependency>
 				<groupId>jakarta.ws.rs</groupId>
@@ -110,35 +93,15 @@
 			</dependency>
 			<!-- provided by karaf-bom
 			<dependency>
-				<groupId>com.sun.istack</groupId>
-				<artifactId>istack-commons-runtime</artifactId>
-				<version>${hyte.istack-commons-runtime.version}</version>
-			</dependency>
-			<dependency>
 				<groupId>jakarta.xml.bind</groupId>
 				<artifactId>jakarta.xml.bind-api</artifactId>
 				<version>${hyte.jakarta.xml.bind-api.version}</version>
 			</dependency>
                         -->
 			<dependency>
-				<groupId>org.apache.servicemix.bundles</groupId>
-				<artifactId>org.apache.servicemix.bundles.jaxb-runtime</artifactId>
-				<version>${hyte.smx.bundles.jaxb-runtime.version}</version>
-			</dependency>
-			<dependency>
-				<groupId>org.apache.servicemix.bundles</groupId>
-				<artifactId>org.apache.servicemix.bundles.jaxb-xjc</artifactId>
-				<version>${hyte.smx.bundles.jaxb-xjc.version}</version>
-			</dependency>
-			<dependency>
-				<groupId>org.apache.geronimo.specs</groupId>
-				<artifactId>geronimo-jpa_2.0_spec</artifactId>
-				<version>${hyte.geronimo-jpa_2.0.spec.version}</version>
-			</dependency>
-			<dependency>
-				<groupId>org.jvnet.jaxb2_commons</groupId>
-				<artifactId>jaxb2-basics-runtime</artifactId>
-				<version>${hyte.jaxb2-basics-runtime.version}</version>
+				<groupId>org.jvnet.jaxb</groupId>
+				<artifactId>jaxb-plugins-runtime</artifactId>
+				<version>${hyte.jaxb-plugins.version}</version>
 			</dependency>
 			<!-- 
 			<dependency>
@@ -172,17 +135,7 @@
 				<artifactId>org.apache.servicemix.bundles.jasypt-spring31</artifactId>
 				<version>${hyte.smx.bundles.jasypt-spring31.version}</version>
 			</dependency>
-			<dependency>
-				<groupId>org.apache.geronimo.specs</groupId>
-				<artifactId>geronimo-ws-metadata_2.0_spec</artifactId>
-				<version>${hyte.geronimo-ws-metadata_2.0_spec.version}</version>
-			</dependency>
 
-			<dependency>
-				<groupId>javax.servlet</groupId>
-				<artifactId>javax.servlet-api</artifactId>
-				<version>${hyte.javax.servlet-api.version}</version>
-			</dependency>
 			<dependency>
 				<groupId>org.yaml</groupId>
 				<artifactId>snakeyaml</artifactId>

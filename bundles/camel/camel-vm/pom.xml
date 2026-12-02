@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>io.hyte.platform</groupId>
+    <artifactId>camel-bundles</artifactId>
+    <version>4.5.0.hyte-26490-SNAPSHOT</version>
+  </parent>
+  <artifactId>hyte-camel-vm</artifactId>
+  <name>HYTE :: Platform :: Bundles :: Camel :: camel-vm</name>
+  <description>
+    The Camel 3 VM component for Camel 4 in OSGi, from Apache Camel Karaf (components/camel-vm): it
+    crosses CamelContexts in different bundles. src/generated is camel-package-maven-plugin output
+    kept as committed by camel-karaf.
+  </description>
+  <packaging>bundle</packaging>
+  <properties>
+    <hyte.camel.artifact>camel-vm</hyte.camel.artifact>
+    <hyte.camel.upstream.skip>true</hyte.camel.upstream.skip>
+    <hyte.osgi.export>org.apache.camel.karaf.component.vm.*;version=${hyte.camel.version};-noimport:=true</hyte.osgi.export>
+    <hyte.camel.osgi.private>org.apache.camel.karaf.component.vm*</hyte.camel.osgi.private>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-seda</artifactId>
+      <version>${hyte.camel.version}</version>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
+  <build>
+    <resources>
+      <resource>
+        <directory>src/generated/resources</directory>
+      </resource>
+      <resource>
+        <directory>../src/main/resources</directory>
+      </resource>
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>add-generated-source</id>
+            <phase>generate-sources</phase>
+            <goals>
+              <goal>add-source</goal>
+            </goals>
+            <configuration>
+              <sources>
+                <source>src/generated/java</source>
+              </sources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>
