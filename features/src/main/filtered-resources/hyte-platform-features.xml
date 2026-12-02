@@ -81,11 +81,30 @@
 	</feature>
 
 	<!--
-		ActiveMQ 6.4 transports (ws, http) embed their own Jetty server built on Jetty ee11;
-		pax-web 11 runs ee10. Both sit on the same Jetty ${hyte.jetty.version} core bundles.
+		The ActiveMQ ws and http transports start their own Jetty server on Jetty ee11, so the
+		broker needs the Jetty bundles themselves, not pax-web (pax-web 11 runs ee10 and serves
+		HTTP whiteboard/REST and the console). This feature carries the whole Jetty set the
+		transports wire to, as upstream ActiveMQ's activemq-jetty feature does (pending upstream
+		release). The core is ${hyte.jetty.version}, the same artifacts pax-web installs, so a
+		container running both shares one Jetty core. spifly: jetty-ee11-webapp and
+		jetty-websocket-jetty-common require the serviceloader extender.
 	-->
 	<feature name="hyte-jetty-ee11" description="Jetty ${hyte.jetty.version} ee11 servlet and websocket server" version="${hyte.jetty.version}">
-		<feature>pax-web-jetty-websockets</feature>
+		<feature>spifly</feature>
+		<bundle start-level="30" dependency="true">mvn:jakarta.servlet/jakarta.servlet-api/${hyte.jakarta.servlet-api.version}</bundle>
+		<bundle start-level="30">mvn:org.eclipse.jetty/jetty-util/${hyte.jetty.version}</bundle>
+		<bundle start-level="30">mvn:org.eclipse.jetty/jetty-io/${hyte.jetty.version}</bundle>
+		<bundle start-level="30">mvn:org.eclipse.jetty/jetty-http/${hyte.jetty.version}</bundle>
+		<bundle start-level="30">mvn:org.eclipse.jetty/jetty-server/${hyte.jetty.version}</bundle>
+		<bundle start-level="30">mvn:org.eclipse.jetty/jetty-session/${hyte.jetty.version}</bundle>
+		<bundle start-level="30">mvn:org.eclipse.jetty/jetty-security/${hyte.jetty.version}</bundle>
+		<bundle start-level="30">mvn:org.eclipse.jetty/jetty-xml/${hyte.jetty.version}</bundle>
+		<bundle start-level="30">mvn:org.eclipse.jetty.ee/jetty-ee-webapp/${hyte.jetty.version}</bundle>
+		<bundle start-level="30">mvn:org.eclipse.jetty.websocket/jetty-websocket-core-common/${hyte.jetty.version}</bundle>
+		<bundle start-level="30">mvn:org.eclipse.jetty.websocket/jetty-websocket-core-server/${hyte.jetty.version}</bundle>
+		<bundle start-level="30">mvn:org.eclipse.jetty.websocket/jetty-websocket-jetty-api/${hyte.jetty.version}</bundle>
+		<bundle start-level="30">mvn:org.eclipse.jetty.websocket/jetty-websocket-jetty-common/${hyte.jetty.version}</bundle>
+		<bundle start-level="30">mvn:org.eclipse.jetty.websocket/jetty-websocket-jetty-server/${hyte.jetty.version}</bundle>
 		<bundle start-level="30">mvn:org.eclipse.jetty.ee11/jetty-ee11-servlet/${hyte.jetty.version}</bundle>
 		<bundle start-level="30">mvn:org.eclipse.jetty.ee11/jetty-ee11-webapp/${hyte.jetty.version}</bundle>
 		<bundle start-level="30">mvn:org.eclipse.jetty.ee11.websocket/jetty-ee11-websocket-servlet/${hyte.jetty.version}</bundle>
@@ -96,9 +115,7 @@
 		<feature version="${project.version}">hyte-jakarta-api</feature>
 		<feature version="${hyte.spring7.version}">hyte-spring7</feature>
 		<bundle>mvn:org.apache.commons/commons-pool2/${hyte.commons-pool2.version}</bundle>
-		<!-- mandatory on JDK 24+: activemq-osgi's META-INF/versions/24 supplemental manifest imports it -->
-		<bundle>mvn:org.jspecify/jspecify/${hyte.jspecify.version}</bundle>
-		<!-- upstream activemq-osgi with its JDK 21+ supplemental manifests fixed (bundles/activemq-osgi) -->
+		<!-- upstream activemq-osgi without its broken JDK 21+ supplemental manifests (bundles/activemq-osgi) -->
 		<bundle>mvn:io.hyte.platform/hyte-activemq-osgi/${project.version}</bundle>
 		<capability>activemq-client;provider:=hyte</capability>
 	</feature>
@@ -106,8 +123,11 @@
 	
 	<!--
 		No web console and no spring-web. Bundles are the ones activemq-osgi 6.4 actually imports
-		(xstream/jettison for STOMP/ws transformations, jackson, jasypt for encrypted config);
-		the 5.x-era velocity, activeio, commons-collections, aries-util and stax-api are gone.
+		(xstream/jettison for STOMP/ws transformations and the http transport's default wire
+		format, jackson, jasypt for encrypted config); the 5.x-era velocity, activeio,
+		commons-collections, aries-util and stax-api are gone. activemq-osgi imports all of
+		these optionally, so they are plain bundles: as dependency="true" bundles the resolver
+		would leave them out. Jetty for the ws/http transports comes from hyte-jetty-ee11.
 	-->
 	<feature name="hyte-activemq-broker" description="HYTE ActiveMQ broker (no web console)" version="${hyte.activemq.version}" start-level="50">
 		<feature>aries-blueprint</feature>
