@@ -2,6 +2,8 @@ package io.hyte.platform.mq;
 
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.net.http.WebSocket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -25,6 +27,8 @@ import io.hyte.platform.sample.SampleFlowVerifier;
  *   <li>an ActiveMQ broker with a ws:// transport starts and completes a STOMP handshake over a
  *       real WebSocket connection (proving the jetty + jetty-websocket bundles are wired to the
  *       broker's ws transport),</li>
+ *   <li>the broker's http:// transport serves its tunnel servlet (its own Jetty ee11 server and
+ *       XStream wire format, from hyte-jetty-ee11 and hyte-activemq-broker, not pax-web),</li>
  *   <li>the sample endpoint (hyte-rest, SCR-wired: no blueprint) answers on this feature set.</li>
  * </ul>
  * NOTE: feature versions matter -- wrap and pax-url-wrap are versioned by pax-url,
@@ -40,13 +44,15 @@ public class HYTEMqConsoleFeaturesIT extends DistroTestSupport {
 
         int openwirePort = freePort();
         int wsPort = freePort();
+        int httpPort = freePort();
         int rmiRegistryPort = freePort();
         int rmiServerPort = freePort();
 
         // broker name must stay "hyte-it": the sample's SCR wiring attaches over vm://hyte-it?create=false
         writeBrokerConfig("hyte-it",
                 "            <transportConnector name=\"openwire\" uri=\"tcp://127.0.0.1:" + openwirePort + "\"/>\n"
-              + "            <transportConnector name=\"websocket\" uri=\"ws://127.0.0.1:" + wsPort + "\"/>");
+              + "            <transportConnector name=\"websocket\" uri=\"ws://127.0.0.1:" + wsPort + "\"/>\n"
+              + "            <transportConnector name=\"http\" uri=\"http://127.0.0.1:" + httpPort + "\"/>");
 
         String karaf = System.getProperty("hyte.karaf.version");
         String paxWeb = System.getProperty("hyte.pax-web.version");
@@ -105,6 +111,9 @@ public class HYTEMqConsoleFeaturesIT extends DistroTestSupport {
                     + "\nkaraf.log tail:\n" + karafLogTail(40));
         }
 
+        // the broker's http:// transport: its own Jetty ee11 server and XStream wire format
+        assertHttpTransportServlet("http://127.0.0.1:" + httpPort + "/", 120_000);
+
         // hyte-rest sample endpoint on the console feature set (identical marshaling verification)
         waitForInContainerFlow("http://127.0.0.1:8181/api/sample-app/sample/payload", 300_000);
         SampleFlowVerifier.verify("http://127.0.0.1:8181/api/sample-app");
@@ -130,6 +139,37 @@ public class HYTEMqConsoleFeaturesIT extends DistroTestSupport {
         }
         Files.writeString(featuresCfg, cfg.substring(0, start) + newBlock + cfg.substring(end),
                 StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Sends OPTIONS to the broker's http transport until its tunnel servlet answers: the servlet
+     * adds "Accepts-Encoding: gzip", so a 200 with that header comes from ActiveMQ's own Jetty
+     * server, which mounts only after the transport created its (XStream) wire format.
+     */
+    private void assertHttpTransportServlet(String url, long timeoutMillis) throws Exception {
+        long deadline = System.currentTimeMillis() + timeoutMillis;
+        HttpClient client = HttpClient.newHttpClient();
+        String last = "no response";
+        while (System.currentTimeMillis() < deadline) {
+            try {
+                HttpResponse<Void> response = client.send(
+                        HttpRequest.newBuilder(URI.create(url))
+                                .method("OPTIONS", HttpRequest.BodyPublishers.noBody())
+                                .timeout(java.time.Duration.ofSeconds(15))
+                                .build(),
+                        HttpResponse.BodyHandlers.discarding());
+                if (response.statusCode() == 200
+                        && response.headers().firstValue("Accepts-Encoding").isPresent()) {
+                    return;
+                }
+                last = "HTTP " + response.statusCode() + " " + response.headers().map();
+            } catch (Exception e) {
+                last = e.toString();
+            }
+            Thread.sleep(1000);
+        }
+        throw new AssertionError("broker http:// transport servlet never answered at " + url + ": " + last
+                + "\nkaraf.log tail:\n" + karafLogTail(40));
     }
 
     /**

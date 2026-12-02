@@ -84,7 +84,7 @@
         <hyte.jasypt.version>1.9.3</hyte.jasypt.version>
         <hyte.jackson.version>2.22.4</hyte.jackson.version>
         <hyte.jackson-annotations.version>2.22</hyte.jackson-annotations.version>
-        <!-- activemq-osgi 6.4.0 imports org.jspecify.annotations (mandatory) on JDK 24+ via its versions/24 supplemental manifest -->
+        <!-- a mandatory import of micrometer-commons (Spring 7), camel-api and cxf-rt-transports-http -->
         <hyte.jspecify.version>1.0.0</hyte.jspecify.version>
         <!-- jaxb-tools (org.jvnet.jaxb, formerly org.jvnet.jaxb2_commons:jaxb2-basics): the Jakarta / JAXB 4 line -->
         <hyte.jaxb-plugins.version>4.0.16</hyte.jaxb-plugins.version>

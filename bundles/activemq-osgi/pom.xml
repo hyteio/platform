@@ -11,15 +11,19 @@
   <name>HYTE :: Platform :: Bundles :: activemq-osgi</name>
   <packaging>jar</packaging>
   <description>
-    org.apache.activemq:activemq-osgi:${hyte.activemq.version}, unchanged except for one manifest
-    defect. The bundle is multi-release and carries OSGi supplemental manifests
-    (META-INF/versions/21 and /24/OSGI-INF/MANIFEST.MF) that each contain an empty
-    "Require-Capability:" header. The framework applies those manifests on JDK 21+ and parses the
-    empty header as a requirement with no namespace and filter (*), which nothing can satisfy, so
-    the bundle never resolves (Felix: "missing requirement [org.apache.activemq.osgi] ; (*)").
-    Karaf's feature resolver reads only the main manifest and does not see it. This module
-    removes the two empty headers; every other byte, including the main manifest, is upstream's.
-    Drop it once upstream ActiveMQ ships the fix.
+    org.apache.activemq:activemq-osgi:${hyte.activemq.version} without the entries that keep it
+    from resolving on JDK 21+, the same bundle the upstream fix builds (pending its release):
+    - the OSGi supplemental manifests META-INF/versions/{21,24}/OSGI-INF/MANIFEST.MF. bnd writes
+      them with an empty "Require-Capability:" header (under -noee), which the framework applies
+      on JDK 21+ and parses as a requirement nothing satisfies (Felix: "missing requirement
+      [org.apache.activemq.osgi] ; (*)"); their Import-Package equals the main manifest's apart
+      from imports of the orphans below. Karaf's feature resolver reads only the main manifest.
+    - META-INF/versions/{21,24}/org/springframework/**: spring-core's versioned classes, inlined
+      from the activemq-all uber jar with no base classes; they made the JDK 24 manifest import
+      org.jspecify.annotations and org.springframework.core.* mandatorily.
+    - two META-INF/services files from activemq-all naming classes the bundle does not contain.
+    Every other byte, including the main manifest, is upstream's. When an upstream release no
+    longer ships supplemental manifests, the build fails: drop this module then.
   </description>
 
   <properties>
@@ -68,20 +72,28 @@
         <artifactId>maven-antrun-plugin</artifactId>
         <executions>
           <execution>
-            <id>fix-supplemental-manifests</id>
+            <id>drop-supplemental-manifests</id>
             <phase>process-resources</phase>
             <goals>
               <goal>run</goal>
             </goals>
             <configuration>
               <target>
-                <replaceregexp flags="gm" byline="false">
-                  <regexp pattern="^Require-Capability:[ \t]*\r?\n" />
-                  <substitution expression="" />
-                  <fileset dir="${hyte.activemq-osgi.unpacked}/META-INF/versions" includes="*/OSGI-INF/MANIFEST.MF" />
-                </replaceregexp>
-                <copy todir="${project.build.outputDirectory}">
-                  <fileset dir="${hyte.activemq-osgi.unpacked}" excludes="META-INF/MANIFEST.MF" />
+                <fail message="activemq-osgi ${hyte.activemq.version} ships no OSGi supplemental manifests: upstream has the fix, drop bundles/activemq-osgi">
+                  <condition>
+                    <resourcecount count="0">
+                      <fileset dir="${hyte.activemq-osgi.unpacked}" includes="META-INF/versions/*/OSGI-INF/MANIFEST.MF" />
+                    </resourcecount>
+                  </condition>
+                </fail>
+                <copy todir="${project.build.outputDirectory}" includeEmptyDirs="false">
+                  <fileset dir="${hyte.activemq-osgi.unpacked}">
+                    <exclude name="META-INF/MANIFEST.MF" />
+                    <exclude name="META-INF/versions/*/OSGI-INF/**" />
+                    <exclude name="META-INF/versions/*/org/springframework/**" />
+                    <exclude name="META-INF/services/org.slf4j.spi.SLF4JServiceProvider" />
+                    <exclude name="META-INF/services/reactor.blockhound.integration.BlockHoundIntegration" />
+                  </fileset>
                 </copy>
               </target>
             </configuration>
