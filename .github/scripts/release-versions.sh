@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Validates a release request and resolves its versions (release.yml, job "validate").
 #
-# Input (environment): BRANCH; optional RELEASE_VERSION, DEVELOPMENT_VERSION, LATEST (auto|true|false),
-# and NOW (ISO year-week as YYWW, default: this week, for testing).
+# Input (environment): BRANCH; optional RELEASE_VERSION, DEVELOPMENT_VERSION, and NOW (ISO
+# year-week as YYWW, default: this week, for testing).
 # Output: key=value lines appended to $GITHUB_OUTPUT (stdout when unset):
-#   sha, release-version, development-version, tag, prerelease, latest
+#   sha, release-version, development-version, tag
 #
 # Versions are X.Y.Z.hyte-YYWWN: two-digit ISO year, ISO week, one-digit sequence. A release keeps
 # the branch's X.Y.Z line. The default next development version is the next sequence of the
@@ -16,7 +16,6 @@ fail() { echo "::error::$*" >&2; exit 1; }
 : "${BRANCH:?BRANCH is required}"
 RELEASE_VERSION="${RELEASE_VERSION:-}"
 DEVELOPMENT_VERSION="${DEVELOPMENT_VERSION:-}"
-LATEST="${LATEST:-auto}"
 NOW="${NOW:-$(date -u +%g%V)}"
 OUT="${GITHUB_OUTPUT:-/dev/stdout}"
 
@@ -55,19 +54,10 @@ head_subject=$(git log -1 --format=%s)
 [[ "$head_subject" != "[maven-release-plugin] prepare release"* ]] \
     || fail "$BRANCH ends with a half-finished release ($head_subject)"
 
-if [[ "$BRANCH" == "main" || "$BRANCH" =~ ^v[0-9]+\.[0-9]+\.x$ ]]; then prerelease=false; else prerelease=true; fi
-case "$LATEST" in
-    auto) [[ "$BRANCH" == "main" ]] && latest=true || latest=false ;;
-    true|false) latest="$LATEST" ;;
-    *) fail "latest must be auto, true or false (got $LATEST)" ;;
-esac
-
 {
     echo "sha=$(git rev-parse HEAD)"
     echo "release-version=$release"
     echo "development-version=$DEVELOPMENT_VERSION"
     echo "tag=$tag"
-    echo "prerelease=$prerelease"
-    echo "latest=$latest"
 } >> "$OUT"
-echo "release $release from $BRANCH, next $DEVELOPMENT_VERSION, tag $tag, prerelease=$prerelease, latest=$latest" >&2
+echo "release $release from $BRANCH, next $DEVELOPMENT_VERSION, tag $tag" >&2
