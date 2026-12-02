@@ -3,10 +3,11 @@
 #
 # - dry run (the default): release:prepare -DdryRun on the branch with the release profile
 #   (javadoc, sources); nothing is committed, tagged, pushed, signed or deployed.
-# - release: needs approval (environment "release"); release:prepare (local commits and tag),
-#   release:perform (signed deploy to Maven Central), and only then an atomic push of the two
-#   release commits and the tag to the branch, and a GitHub Release with the distribution archives.
-#   Branches other than main and v*.x become GitHub pre-releases; all publish to Central.
+# - release (environment "release", which holds the Central and GPG secrets): release:prepare
+#   (local commits and tag), release:perform (signed deploy to Maven Central, distribution
+#   archives included), and only then an atomic push of the two release commits and the tag to
+#   the branch with the job's GITHUB_TOKEN. That push needs the branch to accept pushes from
+#   github-actions[bot]: a branch rule requiring pull requests on it would reject the push.
 name: Release
 
 on:
@@ -25,18 +26,13 @@ on:
         type: string
         default: ''
       dry-run:
-        description: Dry run (no commits, tag, push, signing, deploy or GitHub Release)
+        description: Dry run (no commits, tag, push, signing or deploy)
         type: boolean
         default: true
       integration-tests:
         description: Run the unit and distribution integration tests (blocking JDK set) first
         type: boolean
         default: true
-      latest:
-        description: Mark the GitHub Release as Latest (auto = only for main)
-        type: choice
-        options: [auto, 'true', 'false']
-        default: auto
 
 run-name: "Release ${{ inputs.branch }}${{ inputs.dry-run && ' (dry run)' || '' }}"
 
@@ -59,8 +55,6 @@ jobs:
       release-version: ${{ steps.check.outputs.release-version }}
       development-version: ${{ steps.check.outputs.development-version }}
       tag: ${{ steps.check.outputs.tag }}
-      prerelease: ${{ steps.check.outputs.prerelease }}
-      latest: ${{ steps.check.outputs.latest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,7 +72,6 @@ jobs:
           BRANCH: ${{ inputs.branch }}
           RELEASE_VERSION: ${{ inputs.release-version }}
           DEVELOPMENT_VERSION: ${{ inputs.development-version }}
-          LATEST: ${{ inputs.latest }}
         run: .github/scripts/release-versions.sh
 
   test:
@@ -126,7 +119,6 @@ jobs:
             echo "### Release dry run: ${{ needs.validate.outputs.tag }}"
             echo "- branch: \`${{ inputs.branch }}\` at \`$SHA\`"
             echo "- release: \`$RELEASE_VERSION\`, next development: \`$DEVELOPMENT_VERSION\`"
-            echo "- GitHub Release: prerelease=${{ needs.validate.outputs.prerelease }}, latest=${{ needs.validate.outputs.latest }}"
             echo "- release-profile jars: $(find . -path '*/target/*' -name '*-sources.jar' | wc -l) sources, $(find . -path '*/target/*' -name '*-javadoc.jar' | wc -l) javadoc"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -138,20 +130,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     environment: release
+    permissions:
+      # push the release commits and tag with GITHUB_TOKEN
+      contents: write
     steps:
-      # the HYTE Release GitHub App may bypass the branch rules to push the release commits and tag
-      - name: Release app token
-        id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.HYTE_RELEASE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.HYTE_RELEASE_APP_PRIVATE_KEY }}
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/heads/${{ inputs.branch }}
           fetch-depth: 0
-          token: ${{ steps.app-token.outputs.token }}
 
       - name: The branch has not moved since validation
         env:
@@ -173,14 +159,10 @@ jobs:
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           gpg-passphrase: MAVEN_GPG_PASSPHRASE
 
-      - name: Git identity (the release app's bot user)
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+      - name: Git identity (github-actions[bot])
         run: |
-          bot_id=$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)
-          git config user.name "${APP_SLUG}[bot]"
-          git config user.email "${bot_id}+${APP_SLUG}[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: release:prepare and release:perform (signed deploy to Maven Central)
         env:
@@ -199,29 +181,13 @@ jobs:
       - name: Push the release commits and tag
         env:
           TAG: ${{ needs.validate.outputs.tag }}
-        run: git push --atomic origin "HEAD:refs/heads/${{ inputs.branch }}" "refs/tags/$TAG"
-
-      - name: GitHub Release
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          TAG: ${{ needs.validate.outputs.tag }}
           RELEASE_VERSION: ${{ needs.validate.outputs.release-version }}
-          PRERELEASE: ${{ needs.validate.outputs.prerelease }}
-          LATEST: ${{ needs.validate.outputs.latest }}
         run: |
-          shopt -s nullglob
-          assets=(target/checkout/hyte-{runtime,mq,db}/target/hyte-*-"$RELEASE_VERSION"-{unix.tar.gz,win64.zip})
-          if [ "${#assets[@]}" -ne 6 ]; then
-            echo "::error::expected 6 distribution archives, found ${#assets[@]}: ${assets[*]}"; exit 1
-          fi
-          flags=(--verify-tag --title "HYTE Platform $RELEASE_VERSION" --generate-notes "--latest=$LATEST")
-          if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
-          gh release create "$TAG" "${flags[@]}" "${assets[@]}"
+          git push --atomic origin "HEAD:refs/heads/${{ inputs.branch }}" "refs/tags/$TAG"
           {
             echo "### Released $RELEASE_VERSION"
             echo "- tag \`$TAG\` and the release commits pushed to \`${{ inputs.branch }}\`"
             echo "- Maven Central: deployment \`hyte-platform-oss-$RELEASE_VERSION\` uploaded; publish it in the Central Portal"
-            echo "- GitHub Release: prerelease=$PRERELEASE, latest=$LATEST"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Clean up after a failure
