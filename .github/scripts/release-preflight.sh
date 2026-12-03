@@ -83,7 +83,8 @@ if $central_ok; then
         --data-urlencode "version=$RELEASE_VERSION")
     case "$code" in
         200)
-            published=$(jq -r '.published // empty' "$work/central.json" 2>/dev/null)
+            # not `.published // empty`: jq's // treats false like a missing value
+            published=$(jq -r '.published | tostring' "$work/central.json" 2>/dev/null)
             case "$published" in
                 false) pass "Central token" "accepted; $CENTRAL_NAMESPACE:$CENTRAL_ARTIFACT:$RELEASE_VERSION is not published yet" ;;
                 true) fail "Central version" "$CENTRAL_NAMESPACE:$CENTRAL_ARTIFACT:$RELEASE_VERSION is already published; Central releases are immutable: release another version" ;;
