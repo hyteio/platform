@@ -8,6 +8,10 @@
 #   archives included), and only then an atomic push of the two release commits and the tag to
 #   the branch with the job's GITHUB_TOKEN. That push needs the branch to accept pushes from
 #   github-actions[bot]: a branch rule requiring pull requests on it would reject the push.
+# Both modes first run the preflight (.github/scripts/release-preflight.sh): every secret set,
+# the Central token accepted and the version not yet published, the GPG key signing with its
+# passphrase and published on a keyserver, and no branch or tag rule rejecting the push. A
+# failed preflight stops the run before the tests.
 name: Release
 
 on:
@@ -74,8 +78,32 @@ jobs:
           DEVELOPMENT_VERSION: ${{ inputs.development-version }}
         run: .github/scripts/release-versions.sh
 
-  test:
+  # the release credentials and prerequisites, checked in a minute before anything is built
+  preflight:
     needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # the GPG secrets live in this environment (the Central token is an organization secret)
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.validate.outputs.sha }}
+          sparse-checkout: .github/scripts
+
+      - name: Release credentials and prerequisites
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          RELEASE_VERSION: ${{ needs.validate.outputs.release-version }}
+          BRANCH: ${{ inputs.branch }}
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/release-preflight.sh
+
+  test:
+    needs: [validate, preflight]
     if: inputs.integration-tests
     uses: ./.github/workflows/build-and-test.yml
     with:
@@ -84,9 +112,10 @@ jobs:
       integration-tests: true
 
   dry-run:
-    needs: [validate, test]
+    needs: [validate, preflight, test]
     if: >-
       always() && inputs.dry-run && needs.validate.result == 'success'
+      && needs.preflight.result == 'success'
       && (needs.test.result == 'success' || needs.test.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -123,9 +152,10 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   release:
-    needs: [validate, test]
+    needs: [validate, preflight, test]
     if: >-
       always() && !inputs.dry-run && needs.validate.result == 'success'
+      && needs.preflight.result == 'success'
       && (needs.test.result == 'success' || needs.test.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 120
