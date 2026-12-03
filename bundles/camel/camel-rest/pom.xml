@@ -4,7 +4,7 @@
   <parent>
     <groupId>io.hyte.platform</groupId>
     <artifactId>camel-bundles</artifactId>
-    <version>4.5.0.hyte-26491-SNAPSHOT</version>
+    <version>4.5.0.hyte-26491</version>
   </parent>
   <artifactId>hyte-camel-rest</artifactId>
   <name>HYTE :: Platform :: Bundles :: Camel :: camel-rest</name>
