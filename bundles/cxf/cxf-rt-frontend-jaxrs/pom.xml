@@ -4,7 +4,7 @@
   <parent>
     <groupId>io.hyte.platform</groupId>
     <artifactId>cxf-bundles</artifactId>
-    <version>4.5.0.hyte-26490-SNAPSHOT</version>
+    <version>4.5.0.hyte-26490</version>
   </parent>
   <artifactId>hyte-cxf-rt-frontend-jaxrs</artifactId>
   <name>HYTE :: Platform :: Bundles :: CXF :: cxf-rt-frontend-jaxrs</name>

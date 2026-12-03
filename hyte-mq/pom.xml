@@ -4,7 +4,7 @@
   <parent>
     <groupId>io.hyte.platform</groupId>
     <artifactId>parent</artifactId>
-    <version>4.5.0.hyte-26490-SNAPSHOT</version>
+    <version>4.5.0.hyte-26490</version>
     <relativePath>../parent/pom.xml</relativePath>
   </parent>
   <artifactId>hyte-mq</artifactId>
@@ -13,7 +13,7 @@
   <properties>
     <!-- the JDK the distribution ITs run the CONTAINER on (empty = the JVM running the tests); the
          CI matrix sets it per JDK vendor and version, Maven itself stays on the build JDK -->
-    <hyte.it.java.home></hyte.it.java.home>
+    <hyte.it.java.home />
     <hyte.it.java.min>25</hyte.it.java.min>
   </properties>
   <dependencyManagement>
