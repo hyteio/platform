@@ -78,6 +78,9 @@ jobs:
           DEVELOPMENT_VERSION: ${{ inputs.development-version }}
         run: .github/scripts/release-versions.sh
 
+      - name: The bundles/ re-packs are excluded from publishing
+        run: .github/scripts/release-unpublished.sh
+
   # the release credentials and prerequisites, checked in a minute before anything is built
   preflight:
     needs: validate

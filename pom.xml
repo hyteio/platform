@@ -331,6 +331,72 @@
                             <publishingServerId>ossrh-central</publishingServerId>
                             <deploymentName>hyte-platform-oss-${project.version}</deploymentName>
                             <waitUntil>uploaded</waitUntil>
+                            <!-- not published: the bundles/ re-packs of upstream jars (Apache code under
+                                 io.hyte coordinates). The distributions carry them in local-repo/ and the
+                                 published repo.zip has them; nothing resolves them from Central. Exact
+                                 artifactIds (the plugin matches no patterns); release-unpublished.sh in
+                                 the release workflow fails when a bundles/ module is missing here -->
+                            <excludeArtifacts>
+                                <excludeArtifact>bundles</excludeArtifact>
+                                <excludeArtifact>camel-bundles</excludeArtifact>
+                                <excludeArtifact>cxf-bundles</excludeArtifact>
+                                <excludeArtifact>hyte-activemq-osgi</excludeArtifact>
+                                <excludeArtifact>hyte-camel-api</excludeArtifact>
+                                <excludeArtifact>hyte-camel-base</excludeArtifact>
+                                <excludeArtifact>hyte-camel-base-engine</excludeArtifact>
+                                <excludeArtifact>hyte-camel-bean</excludeArtifact>
+                                <excludeArtifact>hyte-camel-browse</excludeArtifact>
+                                <excludeArtifact>hyte-camel-cluster</excludeArtifact>
+                                <excludeArtifact>hyte-camel-console</excludeArtifact>
+                                <excludeArtifact>hyte-camel-controlbus</excludeArtifact>
+                                <excludeArtifact>hyte-camel-core-catalog</excludeArtifact>
+                                <excludeArtifact>hyte-camel-core-engine</excludeArtifact>
+                                <excludeArtifact>hyte-camel-core-languages</excludeArtifact>
+                                <excludeArtifact>hyte-camel-core-model</excludeArtifact>
+                                <excludeArtifact>hyte-camel-core-osgi</excludeArtifact>
+                                <excludeArtifact>hyte-camel-core-processor</excludeArtifact>
+                                <excludeArtifact>hyte-camel-core-reifier</excludeArtifact>
+                                <excludeArtifact>hyte-camel-dataformat</excludeArtifact>
+                                <excludeArtifact>hyte-camel-dataset</excludeArtifact>
+                                <excludeArtifact>hyte-camel-direct</excludeArtifact>
+                                <excludeArtifact>hyte-camel-directvm</excludeArtifact>
+                                <excludeArtifact>hyte-camel-file</excludeArtifact>
+                                <excludeArtifact>hyte-camel-health</excludeArtifact>
+                                <excludeArtifact>hyte-camel-jms</excludeArtifact>
+                                <excludeArtifact>hyte-camel-karaf-shell</excludeArtifact>
+                                <excludeArtifact>hyte-camel-language</excludeArtifact>
+                                <excludeArtifact>hyte-camel-log</excludeArtifact>
+                                <excludeArtifact>hyte-camel-main</excludeArtifact>
+                                <excludeArtifact>hyte-camel-management</excludeArtifact>
+                                <excludeArtifact>hyte-camel-management-api</excludeArtifact>
+                                <excludeArtifact>hyte-camel-mock</excludeArtifact>
+                                <excludeArtifact>hyte-camel-ref</excludeArtifact>
+                                <excludeArtifact>hyte-camel-rest</excludeArtifact>
+                                <excludeArtifact>hyte-camel-saga</excludeArtifact>
+                                <excludeArtifact>hyte-camel-scheduler</excludeArtifact>
+                                <excludeArtifact>hyte-camel-seda</excludeArtifact>
+                                <excludeArtifact>hyte-camel-stub</excludeArtifact>
+                                <excludeArtifact>hyte-camel-support</excludeArtifact>
+                                <excludeArtifact>hyte-camel-timer</excludeArtifact>
+                                <excludeArtifact>hyte-camel-tooling-model</excludeArtifact>
+                                <excludeArtifact>hyte-camel-util</excludeArtifact>
+                                <excludeArtifact>hyte-camel-util-json</excludeArtifact>
+                                <excludeArtifact>hyte-camel-validator</excludeArtifact>
+                                <excludeArtifact>hyte-camel-vm</excludeArtifact>
+                                <excludeArtifact>hyte-camel-xml-io</excludeArtifact>
+                                <excludeArtifact>hyte-camel-xml-io-util</excludeArtifact>
+                                <excludeArtifact>hyte-camel-xml-jaxb</excludeArtifact>
+                                <excludeArtifact>hyte-camel-xml-jaxp</excludeArtifact>
+                                <excludeArtifact>hyte-camel-xml-jaxp-util</excludeArtifact>
+                                <excludeArtifact>hyte-camel-xpath</excludeArtifact>
+                                <excludeArtifact>hyte-camel-xslt</excludeArtifact>
+                                <excludeArtifact>hyte-cxf-core</excludeArtifact>
+                                <excludeArtifact>hyte-cxf-rt-frontend-jaxrs</excludeArtifact>
+                                <excludeArtifact>hyte-cxf-rt-management</excludeArtifact>
+                                <excludeArtifact>hyte-cxf-rt-rs-extension-providers</excludeArtifact>
+                                <excludeArtifact>hyte-cxf-rt-rs-service-description</excludeArtifact>
+                                <excludeArtifact>hyte-cxf-rt-transports-http</excludeArtifact>
+                            </excludeArtifacts>
                         </configuration>
                     </plugin>
                 </plugins>
