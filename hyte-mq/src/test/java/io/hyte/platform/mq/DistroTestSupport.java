@@ -383,7 +383,7 @@ abstract class DistroTestSupport {
      * Polls until the full in-container flow (hyte-rest endpoint + Camel route + JMS + broker) answers
      * 200. Each probe is bounded (a not-yet-started route makes the JAX-RS resource block on the
      * camel-jms request timeout, ~20s server-side), and the status transition history plus the
-     * karaf.log ERROR lines ride in the failure for CI diagnosis.
+     * karaf.log and hyte.log ERROR lines ride in the failure for CI diagnosis.
      */
     protected void waitForInContainerFlow(String url, long timeoutMillis) throws Exception {
         long start = System.currentTimeMillis();
@@ -424,7 +424,7 @@ abstract class DistroTestSupport {
         throw new AssertionError("in-container flow never became ready at " + url
                 + "\nprobe status history: " + history
                 + "\nlast status: " + lastCode + "\nlast body: " + head(lastBody)
-                + "\nkaraf.log ERRORs:\n" + karafLogErrors(15)
+                + "\nkaraf.log/hyte.log ERRORs:\n" + karafLogErrors(15)
                 + "\nkaraf.log JMS/listener recovery WARNs:\n"
                 + karafLogMatching(15, "trying to recover", "Could not refresh", "Setup of JMS message listener",
                         "temporary destination", "recovery")
@@ -488,10 +488,7 @@ abstract class DistroTestSupport {
      */
     protected void assertOfflineBoot() throws Exception {
         java.util.List<String> log = new java.util.ArrayList<>(Files.readAllLines(distroHome.resolve("data/log/karaf.log")));
-        Path hyteLog = distroHome.resolve("data/log/hyte.log");
-        if (Files.isRegularFile(hyteLog)) {
-            log.addAll(Files.readAllLines(hyteLog));
-        }
+        log.addAll(hyteLogLines());
         java.util.List<String> problems = new java.util.ArrayList<>();
         log.stream().filter(l -> l.contains("| ERROR |")).limit(10).forEach(l -> problems.add("ERROR: " + head(l)));
         log.stream().filter(l -> l.contains("Error resolving artifact") || l.contains("Could not download")
@@ -577,25 +574,72 @@ abstract class DistroTestSupport {
         }
     }
 
-    /** The first ERROR lines from karaf.log (stack frames excluded), for failure diagnostics. */
+    /**
+     * The first ERROR lines (stack frames excluded) of karaf.log and of hyte.log, for failure
+     * diagnostics. io.hyte.* loggers write only to hyte.log (additivity off), everything else to
+     * karaf.log; each log gets its own {@code maxLines} so a noisy karaf.log cannot crowd out the
+     * platform's own errors. hyte.log rolls over on every container start, so the rolled files of
+     * the test's earlier boots are scanned too (karaf.log already spans every boot).
+     */
     protected String karafLogErrors(int maxLines) {
+        java.util.List<String> errors = new java.util.ArrayList<>();
         try {
-            java.util.List<String> errors = new java.util.ArrayList<>();
-            // io.hyte.* loggers write to hyte.log, everything else to karaf.log
-            java.util.List<String> lines = new java.util.ArrayList<>(Files.readAllLines(distroHome.resolve("data/log/karaf.log")));
-            Path hyteLog = distroHome.resolve("data/log/hyte.log");
-            if (Files.isRegularFile(hyteLog)) {
-                lines.addAll(Files.readAllLines(hyteLog));
-            }
-            for (String line : lines) {
-                if (line.contains("| ERROR |") && errors.size() < maxLines) {
-                    errors.add(line);
-                }
-            }
-            return errors.isEmpty() ? "(none)" : String.join("\n", errors);
+            errorLines(Files.readAllLines(distroHome.resolve("data/log/karaf.log")), "karaf.log", maxLines, errors);
         } catch (Exception e) {
-            return "(karaf.log unreadable: " + e + ")";
+            errors.add("(karaf.log unreadable: " + e + ")");
         }
+        try {
+            errorLines(hyteLogLines(), "hyte.log", maxLines, errors);
+        } catch (Exception e) {
+            errors.add("(hyte.log unreadable: " + e + ")");
+        }
+        return errors.isEmpty() ? "(none)" : String.join("\n", errors);
+    }
+
+    private static void errorLines(java.util.List<String> lines, String file, int maxLines, java.util.List<String> into) {
+        lines.stream().filter(l -> l.contains("| ERROR |")).limit(maxLines).forEach(l -> into.add("[" + file + "] " + l));
+    }
+
+    /** A rolled hyte.log of an earlier boot: hyte-{yyyyMMdd}.{index}.log.gz, the higher index the newer. */
+    private static final java.util.regex.Pattern ROLLED_HYTE_LOG =
+            java.util.regex.Pattern.compile("hyte-(\\d{8})\\.(\\d+)\\.log\\.gz");
+
+    /**
+     * Every hyte.log line the container wrote in this test, oldest first: the rolled files of earlier
+     * boots, then the current hyte.log. Empty when the distribution logs nothing to hyte.log.
+     */
+    protected java.util.List<String> hyteLogLines() throws IOException {
+        Path logDir = distroHome.resolve("data/log");
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        if (!Files.isDirectory(logDir)) {
+            return lines;
+        }
+        java.util.List<Path> rolled;
+        try (var files = Files.list(logDir)) {
+            rolled = files.filter(f -> ROLLED_HYTE_LOG.matcher(f.getFileName().toString()).matches())
+                    .sorted(java.util.Comparator.comparing((Path f) -> rolledKey(f, 1))
+                            .thenComparingLong(f -> Long.parseLong(rolledKey(f, 2))))
+                    .collect(java.util.stream.Collectors.toList());
+        }
+        for (Path file : rolled) {
+            try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(
+                    new java.util.zip.GZIPInputStream(Files.newInputStream(file)), StandardCharsets.UTF_8))) {
+                reader.lines().forEach(lines::add);
+            } catch (IOException e) {
+                lines.add("(" + file.getFileName() + " unreadable: " + e + ")");
+            }
+        }
+        Path current = logDir.resolve("hyte.log");
+        if (Files.isRegularFile(current)) {
+            lines.addAll(Files.readAllLines(current));
+        }
+        return lines;
+    }
+
+    private static String rolledKey(Path rolledLog, int group) {
+        java.util.regex.Matcher matcher = ROLLED_HYTE_LOG.matcher(rolledLog.getFileName().toString());
+        matcher.matches();
+        return matcher.group(group);
     }
 
     protected String karafLogTail(int lines) {
