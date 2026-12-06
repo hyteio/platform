@@ -19,7 +19,6 @@ import org.apache.cxf.feature.Feature;
 import org.apache.cxf.jaxrs.impl.RuntimeDelegateImpl;
 import org.apache.cxf.management.counters.CounterRepository;
 import org.apache.cxf.management.jmx.InstrumentationManagerImpl;
-import org.apache.cxf.transport.servlet.CXFNonSpringServlet;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.ServiceRegistration;
 import org.osgi.service.component.annotations.Activate;
@@ -36,7 +35,8 @@ import org.slf4j.LoggerFactory;
  * switchable message logging, served by a CXF servlet registered through the Jakarta Servlet
  * Whiteboard at {@code context.path}. The bus is published as an {@link Bus} service carrying
  * {@value RestConstants#BUS}; endpoints bind to it. A configuration change rebuilds the bus and,
- * through their static reference, every endpoint on it.
+ * through their static reference, every endpoint on it. A {@link WhiteboardServletGuard} re-registers
+ * the servlet if the Whiteboard loses it while the web container is coming up.
  */
 @Component(configurationPid = RestConstants.BUS_PID, service = {}, immediate = true)
 @Designate(ocd = RestBus.Config.class)
@@ -69,6 +69,7 @@ public class RestBus {
     private CxfExtensionTracker extensions;
     private ExtensionManagerBus bus;
     private ServiceRegistration<Servlet> servletRegistration;
+    private WhiteboardServletGuard servletGuard;
     private ServiceRegistration<Bus> busRegistration;
 
     @Activate
@@ -114,14 +115,16 @@ public class RestBus {
             Thread.currentThread().setContextClassLoader(previous);
         }
 
-        CXFNonSpringServlet servlet = new CXFNonSpringServlet();
-        servlet.setBus(bus);
+        BusServlet servlet = new BusServlet(bus);
         String contextPath = normalize(config.context_path());
         Dictionary<String, Object> servletProps = new Hashtable<>();
         servletProps.put("osgi.http.whiteboard.servlet.pattern", contextPath + "/*");
         servletProps.put("osgi.http.whiteboard.servlet.name", "hyte-rest-" + config.bus_id());
         servletProps.put("osgi.http.whiteboard.servlet.asyncSupported", Boolean.TRUE);
         servletRegistration = context.registerService(Servlet.class, servlet, servletProps);
+        servletGuard = new WhiteboardServletGuard(context, servletRegistration, servletProps,
+                "HYTE REST bus '" + config.bus_id() + "' servlet at " + contextPath + "/*");
+        servletGuard.open();
 
         Dictionary<String, Object> busProps = new Hashtable<>();
         busProps.put(RestConstants.BUS, config.bus_id());
@@ -134,6 +137,9 @@ public class RestBus {
     @Deactivate
     void deactivate() {
         unregister(busRegistration);
+        if (servletGuard != null) {
+            servletGuard.close();
+        }
         unregister(servletRegistration);
         if (bus != null) {
             bus.shutdown(true);
