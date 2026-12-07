@@ -34,7 +34,7 @@ import io.hyte.platform.sample.SampleFlowVerifier;
  * Unlike the hyte-mq ITs, NO h2 local-repo fixture is provisioned -- the hyte-db distribution
  * ships h2 natively, and this test must prove that.
  */
-public class HYTEDbDistroIT extends DistroTestSupport {
+public class HYTEDBDistroIT extends DistroTestSupport {
 
     private static final String BASE = "http://127.0.0.1:8181/api/sample-app";
 
