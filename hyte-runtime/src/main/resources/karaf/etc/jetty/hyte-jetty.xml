@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!DOCTYPE Configure PUBLIC "-//Jetty//Configure//EN" "https://jetty.org/configure_10_0.dtd">
+<!--
+  HYTE settings with no canonical Jetty distribution file: the form limits and gzip (security headers
+  are in hyte-security-headers.xml). The GzipHandler is set here because neither canonical compression
+  file (jetty-gzip.xml, jetty-compression.xml) loads under pax-web 11.1: see org.ops4j.pax.web.cfg.
+  Applied by pax-web after jetty-http-config.xml (see org.ops4j.pax.web.config.files in
+  etc/org.ops4j.pax.web.cfg), on the Server pax-web creates.
+
+  No Jetty LoginService is defined: web authentication goes through Karaf's JAAS realms directly
+  (CXF's JAASAuthenticationFilter for the REST endpoints), not through Jetty.
+-->
+<Configure id="Server" class="org.eclipse.jetty.server.Server">
+    <Call name="setAttribute">
+        <Arg>org.eclipse.jetty.server.Request.maxFormContentSize</Arg>
+        <Arg>10485760</Arg>
+    </Call>
+    <Call name="setAttribute">
+        <Arg>org.eclipse.jetty.server.Request.maxFormKeys</Arg>
+        <Arg>512</Arg>
+    </Call>
+    <Get id="OrigHandler" name="handler"/>
+    <Set name="handler">
+        <New id="GzipHandler" class="org.eclipse.jetty.server.handler.gzip.GzipHandler">
+            <Set name="handler">
+                <Ref refid="OrigHandler"/>
+            </Set>
+        </New>
+    </Set>
+</Configure>

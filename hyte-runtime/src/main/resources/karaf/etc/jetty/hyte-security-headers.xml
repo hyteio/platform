@@ -1,0 +1,128 @@
+<?xml version="1.0"?>
+<!DOCTYPE Configure PUBLIC "-//Jetty//Configure//EN" "https://jetty.org/configure_10_0.dtd">
+<!--
+  HYTE security response headers: rules for the RewriteHandler the canonical jetty-rewrite.xml puts in
+  front of everything pax-web serves (web applications, the REST bus, WebSocket upgrades, errors).
+  Listed after jetty-rewrite.xml in org.ops4j.pax.web.config.files (etc/org.ops4j.pax.web.cfg); the
+  "Rewrite" id is jetty-rewrite.xml's rule container, the same shape as Jetty's own
+  jetty-rewrite-rules.xml.
+
+  Only headers whose value does not depend on the application are set here. Each rule PUTs its header
+  before the request reaches the application, so:
+    - a header the application sets itself replaces the value below, for its own responses;
+    - for the same header, a later rule replaces an earlier one, so an appended file can narrow a
+      value to a path with its own HeaderPatternRule (pattern syntax: *, /path/*, *.ext).
+
+  Set elsewhere, not here:
+    - Server, X-Powered-By, Date: jetty.httpConfig.* in etc/org.ops4j.pax.web.cfg (jetty-http-config.xml)
+    - Strict-Transport-Security: jetty.ssl.stsMaxAgeSeconds (jetty-ssl.xml), on HTTPS responses only
+    - Cache-Control: no-store: the HYTE REST bus, on its own context path (io.hyte.platform.rest.bus
+      response.cache.control), so static web application content stays cacheable
+  Deliberately not sent: X-XSS-Protection (deprecated; can introduce XSS), Cross-Origin-Embedder-Policy
+  (breaks cross-origin embeds; applications needing cross-origin isolation set it), Expect-CT and
+  Public-Key-Pins (deprecated).
+-->
+<Configure id="Rewrite" class="org.eclipse.jetty.rewrite.handler.RuleContainer">
+
+    <!-- no MIME sniffing: responses are interpreted as their declared Content-Type -->
+    <Call name="addRule">
+        <Arg>
+            <New class="org.eclipse.jetty.rewrite.handler.HeaderPatternRule">
+                <Set name="pattern">*</Set>
+                <Set name="headerName">X-Content-Type-Options</Set>
+                <Set name="headerValue">nosniff</Set>
+            </New>
+        </Arg>
+    </Call>
+
+    <!-- clickjacking fallback for a response whose own Content-Security-Policy has no frame-ancestors;
+         SAMEORIGIN, matching frame-ancestors 'self', so hosted applications may frame each other -->
+    <Call name="addRule">
+        <Arg>
+            <New class="org.eclipse.jetty.rewrite.handler.HeaderPatternRule">
+                <Set name="pattern">*</Set>
+                <Set name="headerName">X-Frame-Options</Set>
+                <Set name="headerValue">SAMEORIGIN</Set>
+            </New>
+        </Arg>
+    </Call>
+
+    <!-- a baseline policy that cannot break a hosted application: no default-src or script-src, only
+         framing, plugins and base-URI injection. The full policy (script, style and connect sources,
+         nonces) is the application's own Content-Security-Policy, which replaces this one. -->
+    <Call name="addRule">
+        <Arg>
+            <New class="org.eclipse.jetty.rewrite.handler.HeaderPatternRule">
+                <Set name="pattern">*</Set>
+                <Set name="headerName">Content-Security-Policy</Set>
+                <Set name="headerValue">frame-ancestors 'self'; object-src 'none'; base-uri 'self'</Set>
+            </New>
+        </Arg>
+    </Call>
+
+    <!-- the browsers' default, set explicitly. Not no-referrer: under no-referrer browsers send
+         "Origin: null" on same-origin POSTs, which defeats Origin-based CSRF checks. -->
+    <Call name="addRule">
+        <Arg>
+            <New class="org.eclipse.jetty.rewrite.handler.HeaderPatternRule">
+                <Set name="pattern">*</Set>
+                <Set name="headerName">Referrer-Policy</Set>
+                <Set name="headerValue">strict-origin-when-cross-origin</Set>
+            </New>
+        </Arg>
+    </Call>
+
+    <!-- isolates the browsing context from cross-origin openers. An application that signs in through
+         a popup (OAuth/OIDC popup flows) sets same-origin-allow-popups itself. -->
+    <Call name="addRule">
+        <Arg>
+            <New class="org.eclipse.jetty.rewrite.handler.HeaderPatternRule">
+                <Set name="pattern">*</Set>
+                <Set name="headerName">Cross-Origin-Opener-Policy</Set>
+                <Set name="headerValue">same-origin</Set>
+            </New>
+        </Arg>
+    </Call>
+
+    <!-- no-cors loads (img, script, media) only from the same site, subdomains included; CORS fetches
+         and WebSockets are unaffected -->
+    <Call name="addRule">
+        <Arg>
+            <New class="org.eclipse.jetty.rewrite.handler.HeaderPatternRule">
+                <Set name="pattern">*</Set>
+                <Set name="headerName">Cross-Origin-Resource-Policy</Set>
+                <Set name="headerValue">same-site</Set>
+            </New>
+        </Arg>
+    </Call>
+
+    <!--
+      Permissions-Policy: not sent by default. Which browser features (camera, geolocation, ...) a page
+      may use is the application's decision: an application indicates it by sending its own
+      Permissions-Policy header. An operator who wants to deny features server-wide uncomments ONE of
+      the two rules below (a later rule for the same header replaces an earlier one); an application's
+      own header still replaces it for that application's responses.
+    -->
+    <!-- the OWASP minimum: geolocation, camera and microphone
+    <Call name="addRule">
+        <Arg>
+            <New class="org.eclipse.jetty.rewrite.handler.HeaderPatternRule">
+                <Set name="pattern">*</Set>
+                <Set name="headerName">Permissions-Policy</Set>
+                <Set name="headerValue">geolocation=(), camera=(), microphone=()</Set>
+            </New>
+        </Arg>
+    </Call>
+    -->
+    <!-- the Apache ActiveMQ 6.4.0 web console list: device sensors, camera, microphone, payment and USB
+    <Call name="addRule">
+        <Arg>
+            <New class="org.eclipse.jetty.rewrite.handler.HeaderPatternRule">
+                <Set name="pattern">*</Set>
+                <Set name="headerName">Permissions-Policy</Set>
+                <Set name="headerValue">accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()</Set>
+            </New>
+        </Arg>
+    </Call>
+    -->
+</Configure>

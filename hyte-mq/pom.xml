@@ -76,6 +76,19 @@
       <version>${hyte.h2.version}</version>
       <scope>test</scope>
     </dependency>
+    <!-- the ITs' Jakarta WebSocket echo endpoint (served through pax-web in the container) -->
+    <dependency>
+      <groupId>jakarta.websocket</groupId>
+      <artifactId>jakarta.websocket-api</artifactId>
+      <version>${hyte.jakarta.websocket-api.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.websocket</groupId>
+      <artifactId>jakarta.websocket-client-api</artifactId>
+      <version>${hyte.jakarta.websocket-api.version}</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>junit</groupId>
       <artifactId>junit</artifactId>
@@ -268,6 +281,7 @@
                 <hyte.mq.zip>${project.build.directory}/hyte-mq-${project.version}-win64.zip</hyte.mq.zip>
                 <hyte.mq.workdir>${project.build.directory}/it-distro</hyte.mq.workdir>
                 <hyte.mq.console-workdir>${project.build.directory}/it-console</hyte.mq.console-workdir>
+                <hyte.mq.jetty-workdir>${project.build.directory}/it-jetty</hyte.mq.jetty-workdir>
                 <hyte.db.tarball>${io.hyte.platform:hyte-db:tar.gz:unix}</hyte.db.tarball>
                 <hyte.db.zip>${io.hyte.platform:hyte-db:zip:win64}</hyte.db.zip>
                 <hyte.db.workdir>${project.build.directory}/it-db</hyte.db.workdir>

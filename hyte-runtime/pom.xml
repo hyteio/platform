@@ -10,6 +10,11 @@
   <artifactId>hyte-runtime</artifactId>
   <name>HYTE :: Platform :: Runtime Assembly</name>
   <packaging>pom</packaging>
+  <properties>
+    <!-- canonical Jetty distribution files shipped in etc/jetty/ (jetty-home etc/); jetty-forwarded.xml,
+         jetty-cross-origin.xml and the TLS ones are listed in org.ops4j.pax.web.cfg only once enabled -->
+    <hyte.jetty.distribution.files>*/etc/jetty-http-config.xml,*/etc/jetty-forwarded.xml,*/etc/jetty-cross-origin.xml,*/etc/jetty-network-connection-limit.xml,*/etc/jetty-size-limit.xml,*/etc/jetty-min-data-rate.xml,*/etc/jetty-rewrite.xml,*/etc/jetty-requestlog.xml,*/etc/jetty-ssl.xml,*/etc/jetty-ssl-context.xml,*/etc/jetty-https.xml</hyte.jetty.distribution.files>
+  </properties>
   <dependencyManagement>
     <dependencies>
       <dependency>
@@ -146,6 +151,19 @@
                   <type>zip</type>
                   <outputDirectory>${project.build.directory}/karaf/system</outputDirectory>
                 </artifactItem>
+                <!-- the canonical Jetty distribution files etc/org.ops4j.pax.web.cfg lists, unchanged,
+                     from the jetty-home of the Jetty version the platform runs (a build input only) -->
+                <artifactItem>
+                  <groupId>org.eclipse.jetty</groupId>
+                  <artifactId>jetty-home</artifactId>
+                  <version>${hyte.jetty.version}</version>
+                  <type>tar.gz</type>
+                  <includes>${hyte.jetty.distribution.files}</includes>
+                  <fileMappers>
+                    <org.codehaus.plexus.components.io.filemappers.FlattenFileMapper />
+                  </fileMappers>
+                  <outputDirectory>${project.build.directory}/karaf/etc/jetty</outputDirectory>
+                </artifactItem>
               </artifactItems>
             </configuration>
           </execution>
@@ -196,6 +214,40 @@
               <overWriteReleases>false</overWriteReleases>
               <overWriteSnapshots>true</overWriteSnapshots>
               <useRepositoryLayout>true</useRepositoryLayout>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <executions>
+          <execution>
+            <!-- a Jetty upgrade that renames or drops one of them fails here, not at runtime -->
+            <id>jetty-distribution-files</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <requireFilesExist>
+                  <message>a canonical Jetty file listed in hyte.jetty.distribution.files is missing from jetty-home ${hyte.jetty.version}</message>
+                  <files>
+                    <file>${project.build.directory}/karaf/etc/jetty/jetty-http-config.xml</file>
+                    <file>${project.build.directory}/karaf/etc/jetty/jetty-forwarded.xml</file>
+                    <file>${project.build.directory}/karaf/etc/jetty/jetty-cross-origin.xml</file>
+                    <file>${project.build.directory}/karaf/etc/jetty/jetty-network-connection-limit.xml</file>
+                    <file>${project.build.directory}/karaf/etc/jetty/jetty-size-limit.xml</file>
+                    <file>${project.build.directory}/karaf/etc/jetty/jetty-min-data-rate.xml</file>
+                    <file>${project.build.directory}/karaf/etc/jetty/jetty-rewrite.xml</file>
+                    <file>${project.build.directory}/karaf/etc/jetty/jetty-requestlog.xml</file>
+                    <file>${project.build.directory}/karaf/etc/jetty/jetty-ssl.xml</file>
+                    <file>${project.build.directory}/karaf/etc/jetty/jetty-ssl-context.xml</file>
+                    <file>${project.build.directory}/karaf/etc/jetty/jetty-https.xml</file>
+                  </files>
+                </requireFilesExist>
+              </rules>
             </configuration>
           </execution>
         </executions>

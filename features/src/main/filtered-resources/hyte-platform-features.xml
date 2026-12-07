@@ -98,6 +98,9 @@
 		<bundle start-level="30">mvn:org.eclipse.jetty/jetty-server/${hyte.jetty.version}</bundle>
 		<bundle start-level="30">mvn:org.eclipse.jetty/jetty-session/${hyte.jetty.version}</bundle>
 		<bundle start-level="30">mvn:org.eclipse.jetty/jetty-security/${hyte.jetty.version}</bundle>
+		<!-- RewriteHandler for etc/jetty/jetty-rewrite.xml (security response headers); in this feature so
+		     pax-web-jetty's optional import of org.eclipse.jetty.rewrite.handler wires when it resolves -->
+		<bundle start-level="30">mvn:org.eclipse.jetty/jetty-rewrite/${hyte.jetty.version}</bundle>
 		<bundle start-level="30">mvn:org.eclipse.jetty/jetty-xml/${hyte.jetty.version}</bundle>
 		<bundle start-level="30">mvn:org.eclipse.jetty.ee/jetty-ee-webapp/${hyte.jetty.version}</bundle>
 		<bundle start-level="30">mvn:org.eclipse.jetty.websocket/jetty-websocket-core-common/${hyte.jetty.version}</bundle>
