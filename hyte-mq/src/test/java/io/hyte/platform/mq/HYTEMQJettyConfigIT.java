@@ -1,6 +1,5 @@
 package io.hyte.platform.mq;
 
-import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -9,12 +8,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.security.KeyStore;
 import java.time.Duration;
 import java.util.Map;
-
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.TrustManagerFactory;
 
 import org.junit.Test;
 
@@ -38,9 +33,7 @@ import org.junit.Test;
  *       opens, and a CORS preflight from the allowed origin is answered.</li>
  * </ul>
  */
-public class HYTEMqJettyConfigIT extends DistroTestSupport {
-
-    private static final String KEYSTORE_PASSWORD = "hyte-it-keystore";
+public class HYTEMQJettyConfigIT extends DistroTestSupport {
 
     /** The one origin jetty.crossorigin.allowedOriginPatterns allows. */
     private static final String ALLOWED_ORIGIN = "https://app.example.com";
@@ -55,12 +48,8 @@ public class HYTEMqJettyConfigIT extends DistroTestSupport {
         writeBrokerConfig("hyte-it",
                 "            <transportConnector name=\"openwire\" uri=\"tcp://127.0.0.1:" + openwirePort + "\"/>");
 
-        // step 1 of the cfg's TLS instructions: a keystore (with a SAN the client can verify)
-        Path keystore = distroHome.resolve("etc/keystore.p12");
-        run(distroHome.toFile(), Map.of(), jdkTool("keytool").toString(), "-genkeypair", "-alias", "hyte",
-                "-keyalg", "EC", "-groupname", "secp256r1", "-validity", "2", "-dname", "CN=localhost",
-                "-ext", "SAN=ip:127.0.0.1,dns:localhost", "-storetype", "PKCS12",
-                "-keystore", keystore.toString(), "-storepass", KEYSTORE_PASSWORD);
+        // step 1 of the cfg's TLS instructions: a keystore
+        Path keystore = createTestKeystore();
 
         // pax-web WebSockets (not in the hyte-mq boot features) and the echo endpoint
         Path featuresCfg = distroHome.resolve("etc/org.apache.karaf.features.cfg");
@@ -165,35 +154,4 @@ public class HYTEMqJettyConfigIT extends DistroTestSupport {
         return list.toArray(new String[0]);
     }
 
-    /** Any HTTP answer (the root has no context: 404) once the connector accepts requests. */
-    private HttpResponse<Void> waitForResponse(HttpClient client, String url, long timeoutMillis) throws Exception {
-        long deadline = System.currentTimeMillis() + timeoutMillis;
-        Exception last = null;
-        while (System.currentTimeMillis() < deadline) {
-            try {
-                return client.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(15)).build(),
-                        HttpResponse.BodyHandlers.discarding());
-            } catch (Exception e) {
-                last = e;
-                Thread.sleep(1000);
-            }
-        }
-        throw new AssertionError("no response from " + url + "\nkaraf.log tail:\n" + karafLogTail(40), last);
-    }
-
-    /** An SSLContext trusting exactly the keystore's certificate. */
-    private static SSLContext trusting(Path keystore) throws Exception {
-        KeyStore store = KeyStore.getInstance("PKCS12");
-        try (InputStream in = Files.newInputStream(keystore)) {
-            store.load(in, KEYSTORE_PASSWORD.toCharArray());
-        }
-        KeyStore trust = KeyStore.getInstance("PKCS12");
-        trust.load(null, null);
-        trust.setCertificateEntry("hyte", store.getCertificate("hyte"));
-        TrustManagerFactory tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
-        tmf.init(trust);
-        SSLContext context = SSLContext.getInstance("TLS");
-        context.init(null, tmf.getTrustManagers(), null);
-        return context;
-    }
 }
