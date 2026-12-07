@@ -29,7 +29,11 @@ import io.hyte.platform.sample.SampleFlowVerifier;
  *       broker's ws transport),</li>
  *   <li>the broker's http:// transport serves its tunnel servlet (its own Jetty ee11 server and
  *       XStream wire format, from hyte-jetty-ee11 and hyte-activemq-broker, not pax-web),</li>
- *   <li>the sample endpoint (hyte-rest, SCR-wired: no blueprint) answers on this feature set.</li>
+ *   <li>the sample endpoint (hyte-rest, SCR-wired: no blueprint) answers on this feature set,</li>
+ *   <li>a Jakarta WebSocket endpoint served through pax-web (Whiteboard) works through the default
+ *       Jetty configuration of etc/org.ops4j.pax.web.cfg: from the server's own origin and, with the
+ *       cross-origin module off by default, any other; an idle WebSocket outlives the minimum read
+ *       rate window and still echoes.</li>
  * </ul>
  * NOTE: feature versions matter -- wrap and pax-url-wrap are versioned by pax-url,
  * pax-web-http-war by KARAF (it is a karaf standard wrapper feature), pax-web-karaf by pax-web,
@@ -98,6 +102,7 @@ public class HYTEMqConsoleFeaturesIT extends DistroTestSupport {
         replaceFeaturesBoot(consoleBoot);
 
         deploySampleBundle();
+        deployWebSocketEchoBundle();
         assertNoConflictingInstance();
         startDistro(Map.of(
                 "ORG_APACHE_KARAF_MANAGEMENT_RMIREGISTRYPORT", String.valueOf(rmiRegistryPort),
@@ -117,6 +122,11 @@ public class HYTEMqConsoleFeaturesIT extends DistroTestSupport {
         // hyte-rest sample endpoint on the console feature set (identical marshaling verification)
         waitForInContainerFlow("http://127.0.0.1:8181/api/sample-app/sample/payload", 300_000);
         SampleFlowVerifier.verify("http://127.0.0.1:8181/api/sample-app");
+
+        // a pax-web WebSocket through the default Jetty configuration (cross-origin module off)
+        waitForWebSocketEcho(120_000);
+        assertWebSocketEchoAfterIdle("http://127.0.0.1:" + HTTP_PORT, 5_000);
+        assertWebSocketEchoAfterIdle("https://other.example", 0);
 
         // every console feature must report Started on the karaf FeaturesMBean
         assertFeaturesStarted(rmiRegistryPort, rmiServerPort, Set.of(

@@ -11,9 +11,9 @@
   <name>HYTE :: Platform :: Runtime Assembly</name>
   <packaging>pom</packaging>
   <properties>
-    <!-- canonical Jetty distribution files shipped in etc/jetty/ (jetty-home etc/); jetty-forwarded.xml
-         and the TLS ones are listed in org.ops4j.pax.web.cfg only once enabled -->
-    <hyte.jetty.distribution.files>*/etc/jetty-http-config.xml,*/etc/jetty-forwarded.xml,*/etc/jetty-network-connection-limit.xml,*/etc/jetty-size-limit.xml,*/etc/jetty-min-data-rate.xml,*/etc/jetty-rewrite.xml,*/etc/jetty-requestlog.xml,*/etc/jetty-ssl.xml,*/etc/jetty-ssl-context.xml,*/etc/jetty-https.xml</hyte.jetty.distribution.files>
+    <!-- canonical Jetty distribution files shipped in etc/jetty/ (jetty-home etc/); jetty-forwarded.xml,
+         jetty-cross-origin.xml and the TLS ones are listed in org.ops4j.pax.web.cfg only once enabled -->
+    <hyte.jetty.distribution.files>*/etc/jetty-http-config.xml,*/etc/jetty-forwarded.xml,*/etc/jetty-cross-origin.xml,*/etc/jetty-network-connection-limit.xml,*/etc/jetty-size-limit.xml,*/etc/jetty-min-data-rate.xml,*/etc/jetty-rewrite.xml,*/etc/jetty-requestlog.xml,*/etc/jetty-ssl.xml,*/etc/jetty-ssl-context.xml,*/etc/jetty-https.xml</hyte.jetty.distribution.files>
   </properties>
   <dependencyManagement>
     <dependencies>
@@ -236,6 +236,7 @@
                   <files>
                     <file>${project.build.directory}/karaf/etc/jetty/jetty-http-config.xml</file>
                     <file>${project.build.directory}/karaf/etc/jetty/jetty-forwarded.xml</file>
+                    <file>${project.build.directory}/karaf/etc/jetty/jetty-cross-origin.xml</file>
                     <file>${project.build.directory}/karaf/etc/jetty/jetty-network-connection-limit.xml</file>
                     <file>${project.build.directory}/karaf/etc/jetty/jetty-size-limit.xml</file>
                     <file>${project.build.directory}/karaf/etc/jetty/jetty-min-data-rate.xml</file>

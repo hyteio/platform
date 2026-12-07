@@ -20,7 +20,7 @@ import org.junit.Test;
 
 /**
  * Boots the assembled hyte-mq distribution with TLS enabled the way etc/org.ops4j.pax.web.cfg
- * documents it, plus the opt-in jetty-forwarded.xml -- a PKCS12 keystore, the canonical Jetty jetty-ssl.xml, jetty-ssl-context.xml and
+ * documents it, plus the opt-in jetty-forwarded.xml and jetty-cross-origin.xml -- a PKCS12 keystore, the canonical Jetty jetty-ssl.xml, jetty-ssl-context.xml and
  * jetty-https.xml appended to org.ops4j.pax.web.config.files, the pax-web secure port equal to
  * jetty.ssl.port -- and checks the Jetty configuration end to end:
  * <ul>
@@ -31,12 +31,19 @@ import org.junit.Test;
  *       connectors, Strict-Transport-Security (jetty.ssl.stsMaxAgeSeconds) on HTTPS only,</li>
  *   <li>pax-web adopted the HTTPS connector jetty-ssl.xml defines, and it serves TLS with the
  *       keystore's certificate (verified by the client, not trusted blindly) and the same
- *       HttpConfiguration settings.</li>
+ *       HttpConfiguration settings,</li>
+ *   <li>jetty-cross-origin.xml, listed before jetty-rewrite.xml with one allowed origin: a pax-web
+ *       WebSocket from that origin opens and still echoes after idling, one from another origin is
+ *       refused with 400 (carrying the security headers), one without Origin (a non-browser client)
+ *       opens, and a CORS preflight from the allowed origin is answered.</li>
  * </ul>
  */
 public class HYTEMqJettyConfigIT extends DistroTestSupport {
 
     private static final String KEYSTORE_PASSWORD = "hyte-it-keystore";
+
+    /** The one origin jetty.crossorigin.allowedOriginPatterns allows. */
+    private static final String ALLOWED_ORIGIN = "https://app.example.com";
 
     @Test
     public void canonicalJettyFilesWithTls() throws Exception {
@@ -55,13 +62,25 @@ public class HYTEMqJettyConfigIT extends DistroTestSupport {
                 "-ext", "SAN=ip:127.0.0.1,dns:localhost", "-storetype", "PKCS12",
                 "-keystore", keystore.toString(), "-storepass", KEYSTORE_PASSWORD);
 
+        // pax-web WebSockets (not in the hyte-mq boot features) and the echo endpoint
+        Path featuresCfg = distroHome.resolve("etc/org.apache.karaf.features.cfg");
+        String features = Files.readString(featuresCfg, StandardCharsets.UTF_8);
+        if (!features.contains("    hyte-activemq-broker\n")) {
+            throw new AssertionError("featuresBoot no longer ends with hyte-activemq-broker:\n" + features);
+        }
+        Files.writeString(featuresCfg, features.replace("    hyte-activemq-broker\n", "    hyte-activemq-broker, \\\n"
+                + "    pax-web-jetty-websockets/" + System.getProperty("hyte.jetty.version") + "\n"), StandardCharsets.UTF_8);
+        deployWebSocketEchoBundle();
+
         // steps 2 and 3: the TLS files appended to the list, the documented properties set (a later
-        // key in a .cfg overrides an earlier one, as editing the commented lines would)
+        // key in a .cfg overrides an earlier one, as editing the commented lines would);
+        // jetty-cross-origin.xml just before jetty-rewrite.xml, one origin allowed (the cfg's escaping)
         Files.writeString(distroHome.resolve("etc/org.ops4j.pax.web.cfg"), String.join("\n",
                 "",
-                "org.ops4j.pax.web.config.files = " + jettyFileList(DEFAULT_JETTY_FILES) + ", "
+                "org.ops4j.pax.web.config.files = " + jettyFileList(withCrossOrigin(DEFAULT_JETTY_FILES)) + ", "
                         + jettyFileList("jetty-forwarded.xml", "jetty-ssl.xml", "jetty-ssl-context.xml",
                                 "jetty-https.xml"),
+                "jetty.crossorigin.allowedOriginPatterns = " + ALLOWED_ORIGIN.replace(".", "\\\\."),
                 "org.osgi.service.http.secure.enabled = true",
                 "org.osgi.service.http.port.secure = " + httpsPort,
                 "jetty.ssl.port = " + httpsPort,
@@ -97,9 +116,31 @@ public class HYTEMqJettyConfigIT extends DistroTestSupport {
             throw new AssertionError("https: expected Strict-Transport-Security: max-age=31536000, got " + sts);
         }
 
-        assertJettyConfigurationApplied(DEFAULT_JETTY_FILES);
+        assertJettyConfigurationApplied(withCrossOrigin(DEFAULT_JETTY_FILES));
         assertJettyConfigurationApplied("jetty-forwarded.xml", "jetty-ssl.xml", "jetty-ssl-context.xml",
                 "jetty-https.xml");
+
+        // jetty-cross-origin.xml: a non-browser client (no Origin) is not checked
+        waitForWebSocketEcho(120_000);
+        // the allowed origin: the WebSocket opens and an idle one still echoes
+        assertWebSocketEchoAfterIdle(ALLOWED_ORIGIN, 5_000);
+        // any other origin is refused before the application, the refusal still has the security
+        // headers (the handler sits inside the RewriteHandler of jetty-rewrite.xml)
+        HttpResponse<?> refused = refusedWebSocketHandshake("https://other.example");
+        if (refused.statusCode() != 400) {
+            throw new AssertionError("WebSocket from a non-allowed origin: expected 400, got " + refused.statusCode());
+        }
+        assertSecurityHeaders("refused WebSocket handshake", refused.headers());
+        // a CORS preflight from the allowed origin is answered by the handler
+        HttpResponse<Void> preflight = HttpClient.newHttpClient().send(HttpRequest.newBuilder(
+                        URI.create("http://127.0.0.1:" + HTTP_PORT + "/api/cors-probe"))
+                .method("OPTIONS", HttpRequest.BodyPublishers.noBody())
+                .header("Origin", ALLOWED_ORIGIN).header("Access-Control-Request-Method", "POST")
+                .timeout(Duration.ofSeconds(30)).build(), HttpResponse.BodyHandlers.discarding());
+        if (!preflight.headers().allValues("Access-Control-Allow-Origin").equals(java.util.List.of(ALLOWED_ORIGIN))) {
+            throw new AssertionError("CORS preflight from " + ALLOWED_ORIGIN + " not answered: "
+                    + preflight.statusCode() + " " + preflight.headers().map());
+        }
 
         // jetty-forwarded.xml enabled: the access log records the address the proxy forwarded
         HttpClient.newHttpClient().send(HttpRequest.newBuilder(
@@ -115,6 +156,13 @@ public class HYTEMqJettyConfigIT extends DistroTestSupport {
             throw new AssertionError("pax-web did not adopt the jetty-ssl.xml connector on port " + httpsPort
                     + ":\n" + adopted + "\nkaraf.log tail:\n" + karafLogTail(40));
         }
+    }
+
+    /** The file list with jetty-cross-origin.xml inserted just before jetty-rewrite.xml, as the cfg says. */
+    private static String[] withCrossOrigin(String... files) {
+        java.util.List<String> list = new java.util.ArrayList<>(java.util.List.of(files));
+        list.add(list.indexOf("jetty-rewrite.xml"), "jetty-cross-origin.xml");
+        return list.toArray(new String[0]);
     }
 
     /** Any HTTP answer (the root has no context: 404) once the connector accepts requests. */

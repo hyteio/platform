@@ -76,6 +76,19 @@
       <version>${hyte.h2.version}</version>
       <scope>test</scope>
     </dependency>
+    <!-- the ITs' Jakarta WebSocket echo endpoint (served through pax-web in the container) -->
+    <dependency>
+      <groupId>jakarta.websocket</groupId>
+      <artifactId>jakarta.websocket-api</artifactId>
+      <version>${hyte.jakarta.websocket-api.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>jakarta.websocket</groupId>
+      <artifactId>jakarta.websocket-client-api</artifactId>
+      <version>${hyte.jakarta.websocket-api.version}</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>junit</groupId>
       <artifactId>junit</artifactId>

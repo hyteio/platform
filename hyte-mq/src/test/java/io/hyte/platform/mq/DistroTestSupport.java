@@ -684,6 +684,151 @@ abstract class DistroTestSupport {
         }
     }
 
+    /**
+     * Hot-deploys a bundle serving {@link io.hyte.platform.mq.websocket.EchoEndpoint} through pax-web:
+     * built here from the compiled test class, with a Declarative Services component registering the
+     * endpoint as a Whiteboard WebSocket service (org.ops4j.pax.web.http.whiteboard.websocket=true).
+     * Needs the pax-web-jetty-websockets feature.
+     */
+    protected void deployWebSocketEchoBundle() throws IOException {
+        Class<?> endpoint = io.hyte.platform.mq.websocket.EchoEndpoint.class;
+        java.util.jar.Manifest manifest = new java.util.jar.Manifest();
+        java.util.jar.Attributes main = manifest.getMainAttributes();
+        main.put(java.util.jar.Attributes.Name.MANIFEST_VERSION, "1.0");
+        main.putValue("Bundle-ManifestVersion", "2");
+        main.putValue("Bundle-SymbolicName", "io.hyte.platform.it.websocket-echo");
+        main.putValue("Bundle-Version", "1.0.0");
+        main.putValue("Import-Package", "jakarta.websocket,jakarta.websocket.server");
+        main.putValue("Service-Component", "OSGI-INF/echo.xml");
+        String component = String.join("\n",
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+                "<scr:component xmlns:scr=\"http://www.osgi.org/xmlns/scr/v1.3.0\" name=\"hyte-it-websocket-echo\""
+                        + " immediate=\"true\">",
+                "  <implementation class=\"" + endpoint.getName() + "\"/>",
+                "  <service><provide interface=\"java.lang.Object\"/></service>",
+                "  <property name=\"org.ops4j.pax.web.http.whiteboard.websocket\" type=\"Boolean\" value=\"true\"/>",
+                "</scr:component>", "");
+        String classEntry = endpoint.getName().replace('.', '/') + ".class";
+        Path jar = Files.createDirectories(distroHome.resolve("deploy")).resolve("websocket-echo.jar");
+        try (java.util.jar.JarOutputStream out = new java.util.jar.JarOutputStream(Files.newOutputStream(jar), manifest);
+                java.io.InputStream classBytes = endpoint.getClassLoader().getResourceAsStream(classEntry)) {
+            out.putNextEntry(new java.util.jar.JarEntry(classEntry));
+            classBytes.transferTo(out);
+            out.closeEntry();
+            out.putNextEntry(new java.util.jar.JarEntry("OSGI-INF/echo.xml"));
+            out.write(component.getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+    }
+
+    /** The echo endpoint's ws:// URL on pax-web's HTTP connector. */
+    protected static final String WEBSOCKET_ECHO_URL =
+            "ws://127.0.0.1:" + HTTP_PORT + io.hyte.platform.mq.websocket.EchoEndpoint.PATH;
+
+    /** Waits until the echo endpoint is registered: a handshake without Origin no longer gets 404. */
+    protected void waitForWebSocketEcho(long timeoutMillis) throws Exception {
+        long deadline = System.currentTimeMillis() + timeoutMillis;
+        int status = -1;
+        while (System.currentTimeMillis() < deadline) {
+            status = webSocketHandshakeStatus(null);
+            if (status == 101) {
+                return;
+            }
+            Thread.sleep(1000);
+        }
+        throw new AssertionError("the pax-web WebSocket echo endpoint never answered the handshake at "
+                + WEBSOCKET_ECHO_URL + " (last status " + status + ")\nkaraf.log tail:\n" + karafLogTail(40));
+    }
+
+    /**
+     * Status of a WebSocket handshake to the echo endpoint with the given Origin header (none when
+     * null): 101 when the WebSocket opened (then closed again), else the HTTP status that refused it.
+     */
+    protected static int webSocketHandshakeStatus(String origin) throws Exception {
+        try {
+            java.net.http.WebSocket ws = webSocketBuilder(origin)
+                    .buildAsync(URI_ECHO, new java.net.http.WebSocket.Listener() { })
+                    .get(15, java.util.concurrent.TimeUnit.SECONDS);
+            ws.abort();
+            return 101;
+        } catch (java.util.concurrent.ExecutionException e) {
+            if (e.getCause() instanceof java.net.http.WebSocketHandshakeException refused) {
+                return refused.getResponse().statusCode();
+            }
+            return -1;
+        }
+    }
+
+    /** The HTTP response that refused a WebSocket handshake with the given Origin. */
+    protected static java.net.http.HttpResponse<?> refusedWebSocketHandshake(String origin) throws Exception {
+        try {
+            webSocketBuilder(origin).buildAsync(URI_ECHO, new java.net.http.WebSocket.Listener() { })
+                    .get(15, java.util.concurrent.TimeUnit.SECONDS).abort();
+        } catch (java.util.concurrent.ExecutionException e) {
+            if (e.getCause() instanceof java.net.http.WebSocketHandshakeException refused) {
+                return refused.getResponse();
+            }
+            throw e;
+        }
+        throw new AssertionError("WebSocket handshake with Origin " + origin + " was accepted");
+    }
+
+    /**
+     * Opens a WebSocket to the echo endpoint with the given Origin header (none when null), leaves it
+     * idle for idleMillis -- longer than the minimum-data-rate window, so an idle browser connection
+     * is shown to survive the Jetty limits -- then checks a message still echoes, and closes it.
+     */
+    protected void assertWebSocketEchoAfterIdle(String origin, long idleMillis) throws Exception {
+        java.util.concurrent.CompletableFuture<String> echoed = new java.util.concurrent.CompletableFuture<>();
+        java.net.http.WebSocket ws = webSocketBuilder(origin).buildAsync(URI_ECHO, new java.net.http.WebSocket.Listener() {
+            private final StringBuilder buffer = new StringBuilder();
+
+            @Override
+            public java.util.concurrent.CompletionStage<?> onText(java.net.http.WebSocket socket, CharSequence data,
+                    boolean last) {
+                buffer.append(data);
+                if (last) {
+                    echoed.complete(buffer.toString());
+                }
+                socket.request(1);
+                return null;
+            }
+
+            @Override
+            public java.util.concurrent.CompletionStage<?> onClose(java.net.http.WebSocket socket, int code, String reason) {
+                echoed.completeExceptionally(new AssertionError("closed by the server: " + code + " " + reason));
+                return null;
+            }
+
+            @Override
+            public void onError(java.net.http.WebSocket socket, Throwable error) {
+                echoed.completeExceptionally(error);
+            }
+        }).get(15, java.util.concurrent.TimeUnit.SECONDS);
+        try {
+            Thread.sleep(idleMillis);
+            String message = "hyte-it-" + System.nanoTime();
+            ws.sendText(message, true).get(15, java.util.concurrent.TimeUnit.SECONDS);
+            String answer = echoed.get(15, java.util.concurrent.TimeUnit.SECONDS);
+            if (!answer.equals(message)) {
+                throw new AssertionError("WebSocket echo (Origin " + origin + ") answered " + answer + ", sent " + message);
+            }
+        } catch (java.util.concurrent.ExecutionException e) {
+            throw new AssertionError("WebSocket (Origin " + origin + ") failed after " + idleMillis + " ms idle"
+                    + "\nkaraf.log tail:\n" + karafLogTail(20), e.getCause());
+        } finally {
+            ws.abort();
+        }
+    }
+
+    private static final java.net.URI URI_ECHO = java.net.URI.create(WEBSOCKET_ECHO_URL);
+
+    private static java.net.http.WebSocket.Builder webSocketBuilder(String origin) {
+        java.net.http.WebSocket.Builder builder = java.net.http.HttpClient.newHttpClient().newWebSocketBuilder()
+                .connectTimeout(java.time.Duration.ofSeconds(10));
+        return origin == null ? builder : builder.header("Origin", origin);
+    }
+
     /** The first karaf.log lines containing any of the needles (case-sensitive), for diagnostics. */
     protected String karafLogMatching(int maxLines, String... needles) {
         try {
