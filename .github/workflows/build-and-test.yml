@@ -4,6 +4,13 @@
 # boot the distributions on the JDK under test (hyte.it.java.home); Maven stays on the build JDK.
 #
 # Called by ci.yml (push), integration.yml (manual) and release.yml.
+#
+# Maven repository cache: keyed on the POMs, falling back to the newest cache of an earlier POM
+# set (restore-keys), so a dependency change downloads only what changed instead of the whole
+# repository from Maven Central (a cold ~800 MB download got HTTP 429 from Central). On Linux
+# only the build job saves it, after a successful build and without the io/hyte artifacts: a
+# job that resolves part of the repository (an IT cell, a release job, a failed build) must not
+# save it under the build's key, or every later build restores that part and downloads the rest.
 name: Build and test
 
 on:
@@ -77,7 +84,14 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.BUILD_JDK }}
-          cache: maven
+
+      - name: Restore the Maven repository
+        id: m2
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: maven-repo-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-repo-${{ runner.os }}-
 
       - name: Build${{ inputs.unit-tests && ' and unit-test' || '' }}
         env:
@@ -129,6 +143,18 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      # last, so it runs only when every step above succeeded
+      - name: Leave this build's own artifacts out of the cache
+        if: steps.m2.outputs.cache-hit != 'true'
+        run: rm -rf ~/.m2/repository/io/hyte
+
+      - name: Save the Maven repository
+        if: steps.m2.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.m2.outputs.cache-primary-key }}
+
   integration:
     name: IT ${{ matrix.os }} / ${{ matrix.vendor }} ${{ matrix.version }}
     needs: build
@@ -159,7 +185,15 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.BUILD_JDK }}
-          cache: maven
+
+      # on Linux, the build job's cache (the same key); other runner OSes have caches of their own
+      - name: Restore the Maven repository
+        id: m2
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: maven-repo-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-repo-${{ runner.os }}-
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -199,3 +233,16 @@ jobs:
             hyte-mq/target/it-gate/**/data/*.jfr
           if-no-files-found: ignore
           retention-days: 14
+
+      # only where the build job does not save (it runs on Linux): an IT cell resolves just what
+      # hyte-mq needs, which is all any later cell on that OS needs, but not a build
+      - name: Leave the build output out of the cache
+        if: runner.os != 'Linux' && steps.m2.outputs.cache-hit != 'true'
+        run: rm -rf ~/.m2/repository/io/hyte
+
+      - name: Save the Maven repository
+        if: runner.os != 'Linux' && steps.m2.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.m2.outputs.cache-primary-key }}
