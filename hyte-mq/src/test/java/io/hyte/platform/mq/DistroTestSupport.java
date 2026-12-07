@@ -553,6 +553,137 @@ abstract class DistroTestSupport {
         }
     }
 
+    /**
+     * pax-web applied the Jetty XML files listed in etc/org.ops4j.pax.web.cfg, every one of them: pax-web
+     * logs a file that fails (an unknown class, a bad property) as a WARN and boots without it, so a
+     * dead setting would otherwise go unnoticed.
+     */
+    protected void assertJettyConfigurationApplied(String... files) throws IOException {
+        String log = Files.readString(distroHome.resolve("data/log/karaf.log"));
+        String processing = karafLogMatching(1, "Processing Jetty configuration from files");
+        for (String file : files) {
+            if (!processing.contains("etc/jetty/" + file)) {
+                throw new AssertionError("pax-web did not process etc/jetty/" + file + ": " + processing);
+            }
+        }
+        if (log.contains("Problem parsing")) {
+            throw new AssertionError("pax-web could not apply a Jetty configuration file:\n"
+                    + karafLogMatching(5, "Problem parsing"));
+        }
+    }
+
+    /** The Jetty XML files etc/org.ops4j.pax.web.cfg lists by default, in order. */
+    protected static final String[] DEFAULT_JETTY_FILES = {"jetty-http-config.xml", "hyte-jetty.xml",
+            "jetty-network-connection-limit.xml", "jetty-size-limit.xml", "jetty-min-data-rate.xml", "jetty-rewrite.xml", "hyte-security-headers.xml",
+            "jetty-requestlog.xml"};
+
+    /** org.ops4j.pax.web.config.files for the given etc/jetty files, in order. */
+    protected static String jettyFileList(String... files) {
+        StringBuilder list = new StringBuilder();
+        for (String file : files) {
+            list.append(list.length() == 0 ? "" : ", ").append("${karaf.etc}/jetty/").append(file);
+        }
+        return list.toString();
+    }
+
+    /**
+     * The access log line (jetty-requestlog.xml, ${karaf.log}/yyyy_mm_dd.request.log) of the request
+     * whose request line contains the needle, waiting for the asynchronous writer.
+     */
+    protected String waitForAccessLogLine(String needle, long timeoutMillis) throws Exception {
+        Path logDir = distroHome.resolve("data/log");
+        long deadline = System.currentTimeMillis() + timeoutMillis;
+        while (true) {
+            try (java.util.stream.Stream<Path> logs = Files.list(logDir)) {
+                for (Path log : (Iterable<Path>) logs.filter(f -> f.getFileName().toString().endsWith(".request.log"))::iterator) {
+                    for (String line : Files.readAllLines(log, StandardCharsets.UTF_8)) {
+                        if (line.contains(needle)) {
+                            return line;
+                        }
+                    }
+                }
+            }
+            if (System.currentTimeMillis() > deadline) {
+                try (java.util.stream.Stream<Path> logs = Files.list(logDir)) {
+                    throw new AssertionError("no access log line containing " + needle + " in " + logDir + ": "
+                            + logs.map(f -> f.getFileName().toString()).toList());
+                }
+            }
+            Thread.sleep(500);
+        }
+    }
+
+    /**
+     * Writes the raw HTTP/1.1 request head to the HTTP connector, then each body chunk after the given
+     * pause, and returns the response status line, or "EOF" when the server closes the connection
+     * without one (or "TIMEOUT" when nothing comes back within the read timeout).
+     */
+    protected static String rawHttp(String head, int readTimeoutMillis, long pauseMillis, byte[]... chunks)
+            throws Exception {
+        try (Socket socket = new Socket("127.0.0.1", HTTP_PORT)) {
+            socket.setSoTimeout(readTimeoutMillis);
+            java.io.OutputStream out = socket.getOutputStream();
+            out.write(head.getBytes(StandardCharsets.ISO_8859_1));
+            out.flush();
+            try {
+                for (byte[] chunk : chunks) {
+                    Thread.sleep(pauseMillis);
+                    out.write(chunk);
+                    out.flush();
+                }
+            } catch (IOException closed) {
+                // the server gave up on the request; its answer (if any) is still readable
+            }
+            java.io.BufferedReader in = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(socket.getInputStream(), StandardCharsets.ISO_8859_1));
+            try {
+                String status = in.readLine();
+                return status == null ? "EOF" : status;
+            } catch (java.net.SocketTimeoutException e) {
+                return "TIMEOUT";
+            } catch (IOException reset) {
+                return "EOF";
+            }
+        }
+    }
+
+    /** The headers etc/jetty/hyte-security-headers.xml sets on every response, with their values. */
+    protected static final Map<String, String> SECURITY_HEADERS = securityHeaders();
+
+    private static Map<String, String> securityHeaders() {
+        Map<String, String> headers = new java.util.LinkedHashMap<>();
+        headers.put("X-Content-Type-Options", "nosniff");
+        headers.put("X-Frame-Options", "SAMEORIGIN");
+        headers.put("Content-Security-Policy", "frame-ancestors 'self'; object-src 'none'; base-uri 'self'");
+        headers.put("Referrer-Policy", "strict-origin-when-cross-origin");
+        headers.put("Cross-Origin-Opener-Policy", "same-origin");
+        headers.put("Cross-Origin-Resource-Policy", "same-site");
+        return java.util.Collections.unmodifiableMap(headers);
+    }
+
+    /**
+     * A response carries the HYTE security headers with their exact values, a Date header (Jetty's
+     * default), and none of the headers the platform deliberately does not send.
+     */
+    protected static void assertSecurityHeaders(String what, java.net.http.HttpHeaders headers) {
+        for (Map.Entry<String, String> expected : SECURITY_HEADERS.entrySet()) {
+            java.util.List<String> values = headers.allValues(expected.getKey());
+            if (!values.equals(java.util.List.of(expected.getValue()))) {
+                throw new AssertionError(what + ": expected " + expected.getKey() + ": " + expected.getValue()
+                        + ", got " + values + " in " + headers.map());
+            }
+        }
+        if (headers.firstValue("Date").isEmpty()) {
+            throw new AssertionError(what + ": no Date header (RFC 9110; Jetty's default) in " + headers.map());
+        }
+        for (String absent : new String[] {"Server", "X-Powered-By", "X-XSS-Protection", "Permissions-Policy",
+                "Cross-Origin-Embedder-Policy"}) {
+            if (headers.firstValue(absent).isPresent()) {
+                throw new AssertionError(what + ": unexpected " + absent + " header in " + headers.map());
+            }
+        }
+    }
+
     /** The first karaf.log lines containing any of the needles (case-sensitive), for diagnostics. */
     protected String karafLogMatching(int maxLines, String... needles) {
         try {

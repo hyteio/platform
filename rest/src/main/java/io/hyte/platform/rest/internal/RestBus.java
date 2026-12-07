@@ -62,6 +62,9 @@ public class RestBus {
 
         @AttributeDefinition(description = "HTTP headers whose values are masked in the message log")
         String[] logging_sensitive_headers() default {"Authorization", "Proxy-Authorization", "Cookie", "Set-Cookie"};
+
+        @AttributeDefinition(description = "Cache-Control sent on every response of the bus unless the endpoint sets its own; empty sends none")
+        String response_cache_control() default "no-store";
     }
 
     private static final Logger LOG = LoggerFactory.getLogger(RestBus.class);
@@ -115,7 +118,7 @@ public class RestBus {
             Thread.currentThread().setContextClassLoader(previous);
         }
 
-        BusServlet servlet = new BusServlet(bus);
+        BusServlet servlet = new BusServlet(bus, config.response_cache_control());
         String contextPath = normalize(config.context_path());
         Dictionary<String, Object> servletProps = new Hashtable<>();
         servletProps.put("osgi.http.whiteboard.servlet.pattern", contextPath + "/*");
