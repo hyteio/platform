@@ -450,6 +450,11 @@
       <version>${hyte.jetty.version}</version>
     </dependency>
     <dependency>
+      <groupId>org.eclipse.jetty.compression</groupId>
+      <artifactId>jetty-compression-common</artifactId>
+      <version>${hyte.jetty.version}</version>
+    </dependency>
+    <dependency>
       <groupId>org.eclipse.jetty.ee</groupId>
       <artifactId>jetty-ee-webapp</artifactId>
       <version>${hyte.jetty.version}</version>
