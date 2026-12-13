@@ -1,5 +1,9 @@
 package io.hyte.platform.mq;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,6 +39,8 @@ import io.hyte.platform.sample.SampleFlowVerifier;
  *       JDK ({@code hyte.it.java.home}; the CI matrix sets it per vendor and version);</li>
  *   <li><b>SecurityManager removal</b> ({@link #assertJaasOnCurrentJdk}): SSH and JMX (RBAC) logins
  *       work on JDK 25+, where Subject.getSubject throws (JEP 486);</li>
+ *   <li><b>web server</b> ({@link #assertWebServer}): pax-web applied every Jetty file of
+ *       etc/org.ops4j.pax.web.cfg and the security response headers are sent;</li>
  *   <li><b>virtual threads</b> (hyte-mq): with the broker's virtual-thread task runner and Camel's
  *       virtual threads on, a JFR recording from JVM start must show virtual threads started and
  *       none pinned while the in-container flow and OpenWire clients carry traffic. Pins during
@@ -92,6 +98,7 @@ public class HYTEDistroGateIT extends DistroTestSupport {
 
         assertContainerJdk();
         assertOfflineBoot();
+        assertWebServer();
         assertJaasOnCurrentJdk(rmiRegistryPort, rmiServerPort);
         assertVirtualThreads(recording, windowStart, windowEnd);
     }
@@ -109,7 +116,18 @@ public class HYTEDistroGateIT extends DistroTestSupport {
         waitForBootFeatures(180_000);
         assertContainerJdk();
         assertOfflineBoot();
+        assertWebServer();
         assertJaasOnCurrentJdk(rmiRegistryPort, rmiServerPort);
+    }
+
+    /** The default Jetty files are all applied, and a response carries the security headers. */
+    private void assertWebServer() throws Exception {
+        assertJettyConfigurationApplied(DEFAULT_JETTY_FILES);
+        HttpResponse<Void> response = HttpClient.newHttpClient().send(
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + HTTP_PORT + "/"))
+                        .timeout(Duration.ofSeconds(30)).build(),
+                HttpResponse.BodyHandlers.discarding());
+        assertSecurityHeaders("web server", response.headers());
     }
 
     /** Appends a feature as the last entry of the distribution's featuresBoot block. */
