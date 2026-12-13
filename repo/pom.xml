@@ -1154,17 +1154,6 @@
       </exclusions>
     </dependency>
     <dependency>
-      <groupId>org.bouncycastle</groupId>
-      <artifactId>bctls-jdk18on</artifactId>
-      <version>${hyte.bouncycastle.version}</version>
-      <exclusions>
-        <exclusion>
-          <groupId>*</groupId>
-          <artifactId>*</artifactId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-    <dependency>
       <groupId>org.yaml</groupId>
       <artifactId>snakeyaml</artifactId>
       <version>${hyte.snakeyaml.version}</version>
@@ -1220,11 +1209,11 @@
       </exclusions>
     </dependency>
     <!-- End Cxf deps -->
-    <!-- Start Cxf: hyte-cxf-* are upstream jars with corrected Import-Package ranges (bundles/cxf) -->
+    <!-- Start Cxf -->
     <dependency>
-      <groupId>io.hyte.platform</groupId>
-      <artifactId>hyte-cxf-core</artifactId>
-      <version>${project.version}</version>
+      <groupId>org.apache.cxf</groupId>
+      <artifactId>cxf-core</artifactId>
+      <version>${hyte.cxf.version}</version>
       <exclusions>
         <exclusion>
           <groupId>*</groupId>
@@ -1233,9 +1222,9 @@
       </exclusions>
     </dependency>
     <dependency>
-      <groupId>io.hyte.platform</groupId>
-      <artifactId>hyte-cxf-rt-transports-http</artifactId>
-      <version>${project.version}</version>
+      <groupId>org.apache.cxf</groupId>
+      <artifactId>cxf-rt-transports-http</artifactId>
+      <version>${hyte.cxf.version}</version>
       <exclusions>
         <exclusion>
           <groupId>*</groupId>
@@ -1244,9 +1233,9 @@
       </exclusions>
     </dependency>
     <dependency>
-      <groupId>io.hyte.platform</groupId>
-      <artifactId>hyte-cxf-rt-management</artifactId>
-      <version>${project.version}</version>
+      <groupId>org.apache.cxf</groupId>
+      <artifactId>cxf-rt-management</artifactId>
+      <version>${hyte.cxf.version}</version>
       <exclusions>
         <exclusion>
           <groupId>*</groupId>
@@ -1255,9 +1244,9 @@
       </exclusions>
     </dependency>
     <dependency>
-      <groupId>io.hyte.platform</groupId>
-      <artifactId>hyte-cxf-rt-frontend-jaxrs</artifactId>
-      <version>${project.version}</version>
+      <groupId>org.apache.cxf</groupId>
+      <artifactId>cxf-rt-frontend-jaxrs</artifactId>
+      <version>${hyte.cxf.version}</version>
       <exclusions>
         <exclusion>
           <groupId>*</groupId>
@@ -1266,9 +1255,9 @@
       </exclusions>
     </dependency>
     <dependency>
-      <groupId>io.hyte.platform</groupId>
-      <artifactId>hyte-cxf-rt-rs-extension-providers</artifactId>
-      <version>${project.version}</version>
+      <groupId>org.apache.cxf</groupId>
+      <artifactId>cxf-rt-rs-extension-providers</artifactId>
+      <version>${hyte.cxf.version}</version>
       <exclusions>
         <exclusion>
           <groupId>*</groupId>
@@ -1277,9 +1266,9 @@
       </exclusions>
     </dependency>
     <dependency>
-      <groupId>io.hyte.platform</groupId>
-      <artifactId>hyte-cxf-rt-rs-service-description</artifactId>
-      <version>${project.version}</version>
+      <groupId>org.apache.cxf</groupId>
+      <artifactId>cxf-rt-rs-service-description</artifactId>
+      <version>${hyte.cxf.version}</version>
       <exclusions>
         <exclusion>
           <groupId>*</groupId>
