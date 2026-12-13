@@ -52,7 +52,7 @@
       <version>${project.version}</version>
       <scope>test</scope>
     </dependency>
-    <!-- HYTEDbDistroIT boots the assembled hyte-db distribution to validate the shipped h2 -->
+    <!-- HYTEDBDistroIT boots the assembled hyte-db distribution to validate the shipped h2 -->
     <dependency>
       <groupId>io.hyte.platform</groupId>
       <artifactId>hyte-db</artifactId>
@@ -282,6 +282,7 @@
                 <hyte.mq.workdir>${project.build.directory}/it-distro</hyte.mq.workdir>
                 <hyte.mq.console-workdir>${project.build.directory}/it-console</hyte.mq.console-workdir>
                 <hyte.mq.jetty-workdir>${project.build.directory}/it-jetty</hyte.mq.jetty-workdir>
+                <hyte.mq.jetty-throttle-workdir>${project.build.directory}/it-jetty-throttle</hyte.mq.jetty-throttle-workdir>
                 <hyte.db.tarball>${io.hyte.platform:hyte-db:tar.gz:unix}</hyte.db.tarball>
                 <hyte.db.zip>${io.hyte.platform:hyte-db:zip:win64}</hyte.db.zip>
                 <hyte.db.workdir>${project.build.directory}/it-db</hyte.db.workdir>

@@ -54,7 +54,7 @@ public class HYTEDistroGateIT extends DistroTestSupport {
     private static final Duration LONG_PIN = Duration.ofMillis(20);
 
     @Test
-    public void hyteMqOfflineJaasAndVirtualThreads() throws Exception {
+    public void hytemqOfflineJaasAndVirtualThreads() throws Exception {
         assumeSupportedJava();
         unpackDistro(Path.of(System.getProperty("hyte.gate.workdir")).resolve("mq"));
 
@@ -104,7 +104,7 @@ public class HYTEDistroGateIT extends DistroTestSupport {
     }
 
     @Test
-    public void hyteDbOfflineAndJaas() throws Exception {
+    public void hytedbOfflineAndJaas() throws Exception {
         assumeSupportedJava();
         unpackDistro(Path.of(System.getProperty("hyte.gate.workdir")).resolve("db"), "hyte.db");
         int rmiRegistryPort = freePort();

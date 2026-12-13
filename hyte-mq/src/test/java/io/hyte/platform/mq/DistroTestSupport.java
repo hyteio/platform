@@ -829,6 +829,57 @@ abstract class DistroTestSupport {
         return origin == null ? builder : builder.header("Origin", origin);
     }
 
+    /** Password of the test keystore {@link #createTestKeystore()} writes. */
+    protected static final String KEYSTORE_PASSWORD = "hyte-it-keystore";
+
+    /**
+     * Step 1 of the cfg's TLS instructions: etc/keystore.p12 with a self-signed EC key (alias hyte)
+     * and a SAN the client can verify for 127.0.0.1 and localhost.
+     */
+    protected Path createTestKeystore() throws Exception {
+        Path keystore = distroHome.resolve("etc/keystore.p12");
+        run(distroHome.toFile(), Map.of(), jdkTool("keytool").toString(), "-genkeypair", "-alias", "hyte",
+                "-keyalg", "EC", "-groupname", "secp256r1", "-validity", "2", "-dname", "CN=localhost",
+                "-ext", "SAN=ip:127.0.0.1,dns:localhost", "-storetype", "PKCS12",
+                "-keystore", keystore.toString(), "-storepass", KEYSTORE_PASSWORD);
+        return keystore;
+    }
+
+    /** An SSLContext trusting exactly the test keystore's certificate. */
+    protected static javax.net.ssl.SSLContext trusting(Path keystore) throws Exception {
+        java.security.KeyStore store = java.security.KeyStore.getInstance("PKCS12");
+        try (java.io.InputStream in = Files.newInputStream(keystore)) {
+            store.load(in, KEYSTORE_PASSWORD.toCharArray());
+        }
+        java.security.KeyStore trust = java.security.KeyStore.getInstance("PKCS12");
+        trust.load(null, null);
+        trust.setCertificateEntry("hyte", store.getCertificate("hyte"));
+        javax.net.ssl.TrustManagerFactory tmf =
+                javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm());
+        tmf.init(trust);
+        javax.net.ssl.SSLContext context = javax.net.ssl.SSLContext.getInstance("TLS");
+        context.init(null, tmf.getTrustManagers(), null);
+        return context;
+    }
+
+    /** Any HTTP answer (a URL outside every context: 404) once the connector accepts requests. */
+    protected java.net.http.HttpResponse<Void> waitForResponse(java.net.http.HttpClient client, String url,
+            long timeoutMillis) throws Exception {
+        long deadline = System.currentTimeMillis() + timeoutMillis;
+        Exception last = null;
+        while (System.currentTimeMillis() < deadline) {
+            try {
+                return client.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(url))
+                        .timeout(java.time.Duration.ofSeconds(15)).build(),
+                        java.net.http.HttpResponse.BodyHandlers.discarding());
+            } catch (Exception e) {
+                last = e;
+                Thread.sleep(1000);
+            }
+        }
+        throw new AssertionError("no response from " + url + "\nkaraf.log tail:\n" + karafLogTail(40), last);
+    }
+
     /** The first karaf.log lines containing any of the needles (case-sensitive), for diagnostics. */
     protected String karafLogMatching(int maxLines, String... needles) {
         try {

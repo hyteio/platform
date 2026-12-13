@@ -12,8 +12,9 @@
   <packaging>pom</packaging>
   <properties>
     <!-- canonical Jetty distribution files shipped in etc/jetty/ (jetty-home etc/); jetty-forwarded.xml,
-         jetty-cross-origin.xml and the TLS ones are listed in org.ops4j.pax.web.cfg only once enabled -->
-    <hyte.jetty.distribution.files>*/etc/jetty-http-config.xml,*/etc/jetty-forwarded.xml,*/etc/jetty-cross-origin.xml,*/etc/jetty-network-connection-limit.xml,*/etc/jetty-size-limit.xml,*/etc/jetty-min-data-rate.xml,*/etc/jetty-rewrite.xml,*/etc/jetty-requestlog.xml,*/etc/jetty-ssl.xml,*/etc/jetty-ssl-context.xml,*/etc/jetty-https.xml</hyte.jetty.distribution.files>
+         jetty-cross-origin.xml, the throttling ones (thread-limit, qos, accept-rate-limit), the TLS
+         ones and jetty-secure-redirect.xml are listed in org.ops4j.pax.web.cfg only once enabled -->
+    <hyte.jetty.distribution.files>*/etc/jetty-http-config.xml,*/etc/jetty-forwarded.xml,*/etc/jetty-cross-origin.xml,*/etc/jetty-network-connection-limit.xml,*/etc/jetty-size-limit.xml,*/etc/jetty-min-data-rate.xml,*/etc/jetty-thread-limit.xml,*/etc/jetty-qos.xml,*/etc/jetty-accept-rate-limit.xml,*/etc/jetty-rewrite.xml,*/etc/jetty-requestlog.xml,*/etc/jetty-ssl.xml,*/etc/jetty-ssl-context.xml,*/etc/jetty-https.xml,*/etc/jetty-secure-redirect.xml</hyte.jetty.distribution.files>
   </properties>
   <dependencyManagement>
     <dependencies>
@@ -240,11 +241,15 @@
                     <file>${project.build.directory}/karaf/etc/jetty/jetty-network-connection-limit.xml</file>
                     <file>${project.build.directory}/karaf/etc/jetty/jetty-size-limit.xml</file>
                     <file>${project.build.directory}/karaf/etc/jetty/jetty-min-data-rate.xml</file>
+                    <file>${project.build.directory}/karaf/etc/jetty/jetty-thread-limit.xml</file>
+                    <file>${project.build.directory}/karaf/etc/jetty/jetty-qos.xml</file>
+                    <file>${project.build.directory}/karaf/etc/jetty/jetty-accept-rate-limit.xml</file>
                     <file>${project.build.directory}/karaf/etc/jetty/jetty-rewrite.xml</file>
                     <file>${project.build.directory}/karaf/etc/jetty/jetty-requestlog.xml</file>
                     <file>${project.build.directory}/karaf/etc/jetty/jetty-ssl.xml</file>
                     <file>${project.build.directory}/karaf/etc/jetty/jetty-ssl-context.xml</file>
                     <file>${project.build.directory}/karaf/etc/jetty/jetty-https.xml</file>
+                    <file>${project.build.directory}/karaf/etc/jetty/jetty-secure-redirect.xml</file>
                   </files>
                 </requireFilesExist>
               </rules>
