@@ -26,7 +26,7 @@
         <hyte.spring7.osgi.range>[7.0,8)</hyte.spring7.osgi.range>
         <!-- Spring ${hyte.spring7.version}'s own micrometer-observation version (compile dependency of spring-context, spring-jms) -->
         <hyte.micrometer.version>1.16.7</hyte.micrometer.version>
-        <hyte.h2.version>2.5.250</hyte.h2.version>
+        <hyte.h2.version>2.5.252</hyte.h2.version>
         <!--
             Jakarta API set (fixed). Exactly one upstream jakarta.* API jar per spec, and a named
             provider for each. Not allowed on this line: org.apache.geronimo.specs,
@@ -72,32 +72,33 @@
         <hyte.pax-swissbox.version>1.8.5</hyte.pax-swissbox.version>
         <hyte.pax-web.version>11.1.4</hyte.pax-web.version>
         <!-- lib dependencies -->
-        <hyte.asm.version>9.9.1</hyte.asm.version>
-        <hyte.commons-codec.version>1.22.1</hyte.commons-codec.version>
+        <hyte.asm.version>9.11.1</hyte.asm.version>
+        <hyte.commons-codec.version>1.23.0</hyte.commons-codec.version>
         <hyte.commons-io.version>2.22.0</hyte.commons-io.version>
         <!-- hyte.commons-lang.version>2.6</hyte.commons-lang.version -->
         <hyte.commons-lang3.version>3.22.0</hyte.commons-lang3.version>
         <hyte.commons-pool2.version>2.13.1</hyte.commons-pool2.version>
+        <!-- must be the exact version in pax-web's pax-web-jsp feature: local-repo serves it offline -->
         <hyte.ecj.version>3.46.100</hyte.ecj.version>
         <hyte.jasypt.version>1.9.3</hyte.jasypt.version>
         <hyte.jackson.version>2.22.4</hyte.jackson.version>
         <hyte.jackson-annotations.version>2.22</hyte.jackson-annotations.version>
         <!-- a mandatory import of micrometer-commons (Spring 7), camel-api and cxf-rt-transports-http -->
-        <hyte.jspecify.version>1.0.0</hyte.jspecify.version>
+        <hyte.jspecify.version>1.0.1</hyte.jspecify.version>
         <!-- jaxb-tools (org.jvnet.jaxb, formerly org.jvnet.jaxb2_commons:jaxb2-basics): the Jakarta / JAXB 4 line -->
         <hyte.jaxb-plugins.version>4.0.16</hyte.jaxb-plugins.version>
         <!-- upstream xstream is an OSGi bundle with javax.activation optional; the servicemix wrap requires javax.activation -->
         <hyte.xstream.version>1.4.21</hyte.xstream.version>
-        <hyte.jettison.version>1.5.7</hyte.jettison.version>
+        <hyte.jettison.version>1.5.8</hyte.jettison.version>
         <hyte.junit.version>4.13.2</hyte.junit.version>
         <hyte.lmax.version>3.4.4</hyte.lmax.version>
-        <hyte.log4j2.version>2.24.3</hyte.log4j2.version>
+        <hyte.log4j2.version>2.26.1</hyte.log4j2.version>
         <hyte.slf4j.version>2.0.6</hyte.slf4j.version>
         <hyte.slf4j.version.range>[2,3)</hyte.slf4j.version.range>
         <hyte.smx.bundles.jasypt.version>1.9.3_1</hyte.smx.bundles.jasypt.version>
         <hyte.smx.bundles.jasypt-spring31.version>1.9.3_1</hyte.smx.bundles.jasypt-spring31.version>
         <hyte.smx.bundles.xpp3.version>1.1.4c_5</hyte.smx.bundles.xpp3.version>
-        <hyte.snakeyaml.version>2.6</hyte.snakeyaml.version>
+        <hyte.snakeyaml.version>2.7</hyte.snakeyaml.version>
         <hyte.snakeyaml-engine.version>2.10</hyte.snakeyaml-engine.version>
         <hyte.stax2-api.version>4.3.2</hyte.stax2-api.version>
         <hyte.xmlschema-core.version>2.3.3</hyte.xmlschema-core.version>
