@@ -16,7 +16,7 @@
         <!-- upstream Camel jars, bundled by bundles/camel (camel-karaf has no ${hyte.camel.version} release yet) -->
         <hyte.camel.version>4.23.0</hyte.camel.version>
         <hyte.camel.osgi.range>[4.23,4.24)</hyte.camel.osgi.range>
-        <hyte.cxf.version>4.2.4</hyte.cxf.version>
+        <hyte.cxf.version>4.2.5</hyte.cxf.version>
         <hyte.jetty.version>12.1.14</hyte.jetty.version>
         <hyte.karaf.version>4.5.0</hyte.karaf.version>
         <hyte.pax-url.version>3.0.3</hyte.pax-url.version>
@@ -73,8 +73,6 @@
         <hyte.pax-web.version>11.1.4</hyte.pax-web.version>
         <!-- lib dependencies -->
         <hyte.asm.version>9.9.1</hyte.asm.version>
-        <!-- matches Karaf 4.5.0's bcprov/bcpkix/bcutil; bctls is required by cxf-rt-transports-http -->
-        <hyte.bouncycastle.version>1.87</hyte.bouncycastle.version>
         <hyte.commons-codec.version>1.22.1</hyte.commons-codec.version>
         <hyte.commons-io.version>2.22.0</hyte.commons-io.version>
         <!-- hyte.commons-lang.version>2.6</hyte.commons-lang.version -->
@@ -103,7 +101,7 @@
         <hyte.snakeyaml-engine.version>2.10</hyte.snakeyaml-engine.version>
         <hyte.stax2-api.version>4.3.2</hyte.stax2-api.version>
         <hyte.xmlschema-core.version>2.3.3</hyte.xmlschema-core.version>
-        <hyte.woodstox-core.version>7.2.2</hyte.woodstox-core.version>
+        <hyte.woodstox-core.version>7.3.0</hyte.woodstox-core.version>
         <!-- OSGi Bundle defaults -->
         <hyte.osgi.version>${project.version}</hyte.osgi.version>
         <hyte.osgi.export />

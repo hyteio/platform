@@ -228,27 +228,25 @@
 	
 	<!--
 		Apache CXF ${hyte.cxf.version} JAX-RS. CXF 4 publishes no Karaf features and no OSGi support code;
-		HYTE wires the bus itself (hyte-rest). hyte-cxf-* bundles are upstream jars with corrected
-		Import-Package ranges (bundles/cxf); the rest are upstream as published.
+		HYTE wires the bus itself (hyte-rest). The bundles are upstream as published.
 	-->
 	<feature name="hyte-cxf-jaxrs" description="Apache CXF ${hyte.cxf.version} JAX-RS" version="${hyte.cxf.version}">
 		<feature version="${project.version}">hyte-jakarta-api</feature>
 		<bundle start-level="35">mvn:org.codehaus.woodstox/stax2-api/${hyte.stax2-api.version}</bundle>
 		<bundle start-level="35">mvn:com.fasterxml.woodstox/woodstox-core/${hyte.woodstox-core.version}</bundle>
 		<bundle start-level="35">mvn:org.apache.ws.xmlschema/xmlschema-core/${hyte.xmlschema-core.version}</bundle>
-		<bundle start-level="35">mvn:org.bouncycastle/bctls-jdk18on/${hyte.bouncycastle.version}</bundle>
 		<!-- mandatory import of cxf-rt-transports-http -->
 		<bundle start-level="35">mvn:org.jspecify/jspecify/${hyte.jspecify.version}</bundle>
-		<bundle start-level="40">mvn:io.hyte.platform/hyte-cxf-core/${project.version}</bundle>
+		<bundle start-level="40">mvn:org.apache.cxf/cxf-core/${hyte.cxf.version}</bundle>
 		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-security/${hyte.cxf.version}</bundle>
-		<bundle start-level="40">mvn:io.hyte.platform/hyte-cxf-rt-transports-http/${project.version}</bundle>
-		<bundle start-level="40">mvn:io.hyte.platform/hyte-cxf-rt-management/${project.version}</bundle>
+		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-transports-http/${hyte.cxf.version}</bundle>
+		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-management/${hyte.cxf.version}</bundle>
 		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-features-logging/${hyte.cxf.version}</bundle>
-		<bundle start-level="40">mvn:io.hyte.platform/hyte-cxf-rt-frontend-jaxrs/${project.version}</bundle>
+		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-frontend-jaxrs/${hyte.cxf.version}</bundle>
 		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-rs-client/${hyte.cxf.version}</bundle>
 		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-rs-json-basic/${hyte.cxf.version}</bundle>
-		<bundle start-level="40">mvn:io.hyte.platform/hyte-cxf-rt-rs-extension-providers/${project.version}</bundle>
-		<bundle start-level="40">mvn:io.hyte.platform/hyte-cxf-rt-rs-service-description/${project.version}</bundle>
+		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-rs-extension-providers/${hyte.cxf.version}</bundle>
+		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-rs-service-description/${hyte.cxf.version}</bundle>
 		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-rs-extension-search/${hyte.cxf.version}</bundle>
 		<capability>cxf-jaxrs;provider:=hyte</capability>
 	</feature>

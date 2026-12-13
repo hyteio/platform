@@ -339,7 +339,6 @@
                             <excludeArtifacts>
                                 <excludeArtifact>bundles</excludeArtifact>
                                 <excludeArtifact>camel-bundles</excludeArtifact>
-                                <excludeArtifact>cxf-bundles</excludeArtifact>
                                 <excludeArtifact>hyte-activemq-osgi</excludeArtifact>
                                 <excludeArtifact>hyte-camel-api</excludeArtifact>
                                 <excludeArtifact>hyte-camel-base</excludeArtifact>
@@ -390,12 +389,6 @@
                                 <excludeArtifact>hyte-camel-xml-jaxp-util</excludeArtifact>
                                 <excludeArtifact>hyte-camel-xpath</excludeArtifact>
                                 <excludeArtifact>hyte-camel-xslt</excludeArtifact>
-                                <excludeArtifact>hyte-cxf-core</excludeArtifact>
-                                <excludeArtifact>hyte-cxf-rt-frontend-jaxrs</excludeArtifact>
-                                <excludeArtifact>hyte-cxf-rt-management</excludeArtifact>
-                                <excludeArtifact>hyte-cxf-rt-rs-extension-providers</excludeArtifact>
-                                <excludeArtifact>hyte-cxf-rt-rs-service-description</excludeArtifact>
-                                <excludeArtifact>hyte-cxf-rt-transports-http</excludeArtifact>
                             </excludeArtifacts>
                         </configuration>
                     </plugin>
