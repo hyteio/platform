@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Karaf features processing: applied to every features file when it is loaded (Karaf's own, HYTE's
+  and any repository added later).
+-->
+<featuresProcessing xmlns="http://karaf.apache.org/xmlns/features-processing/v1.0.0">
+
+    <!--
+      JAXB ${hyte.jaxb.version} in place of the version Karaf ${hyte.karaf.version}'s features list, with the API and istack
+      versions it is released with. txw2 is an OSGi bundle since 4.0.10 and needs no wrap. The same versions
+      are in etc/startup.properties.
+    -->
+    <bundleReplacements>
+        <bundle originalUri="mvn:org.glassfish.jaxb/jaxb-runtime/[4,${hyte.jaxb.version})"
+                replacement="mvn:org.glassfish.jaxb/jaxb-runtime/${hyte.jaxb.version}" mode="maven"/>
+        <bundle originalUri="mvn:org.glassfish.jaxb/jaxb-core/[4,${hyte.jaxb.version})"
+                replacement="mvn:org.glassfish.jaxb/jaxb-core/${hyte.jaxb.version}" mode="maven"/>
+        <bundle originalUri="wrap:mvn:org.glassfish.jaxb/txw2/4.0.9"
+                replacement="mvn:org.glassfish.jaxb/txw2/${hyte.jaxb.version}" mode="maven"/>
+        <bundle originalUri="wrap:mvn:org.glassfish.jaxb/jaxb-xjc/4.0.9"
+                replacement="wrap:mvn:org.glassfish.jaxb/jaxb-xjc/${hyte.jaxb.version}" mode="maven"/>
+        <bundle originalUri="mvn:com.sun.istack/istack-commons-runtime/[4.1,${hyte.istack.version})"
+                replacement="mvn:com.sun.istack/istack-commons-runtime/${hyte.istack.version}" mode="maven"/>
+        <bundle originalUri="mvn:jakarta.xml.bind/jakarta.xml.bind-api/[4,${hyte.jakarta.xml.bind-api.version})"
+                replacement="mvn:jakarta.xml.bind/jakarta.xml.bind-api/${hyte.jakarta.xml.bind-api.version}" mode="maven"/>
+    </bundleReplacements>
+
+</featuresProcessing>
