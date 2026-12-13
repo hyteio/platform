@@ -63,6 +63,12 @@
 				<exclude>**/_remote.repositories</exclude>
 				<!-- pax-web ships from the repo overlay at ${hyte.pax-web.version}; drop karaf's copy -->
 				<exclude>**/org/ops4j/pax/web/**</exclude>
+				<!-- JAXB ships from the repo overlay at ${hyte.jaxb.version}; drop karaf's copy (generated/
+				     holds only its wrapped txw2) -->
+				<exclude>system/org/glassfish/jaxb/**</exclude>
+				<exclude>system/com/sun/istack/**</exclude>
+				<exclude>system/jakarta/xml/bind/**</exclude>
+				<exclude>system/generated/**</exclude>
 			</excludes>
 		</fileSet>
 	</fileSets>

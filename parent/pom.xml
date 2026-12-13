@@ -49,7 +49,7 @@
             ws.rs              Apache CXF ${hyte.cxf.version} (hyte-rest)
             xml.ws (+soap)     - (API only: every CXF feature extends jakarta.xml.ws.WebServiceFeature)
             websocket(+client) Jetty ${hyte.jetty.version}
-            xml.bind           org.glassfish.jaxb:jaxb-runtime (Karaf framework feature)
+            xml.bind           org.glassfish.jaxb:jaxb-runtime (Karaf framework feature, at ${hyte.jaxb.version})
         -->
         <hyte.jakarta.activation-api.version>2.1.4</hyte.jakarta.activation-api.version>
         <hyte.jakarta.annotation-api.version>3.0.0</hyte.jakarta.annotation-api.version>
@@ -64,7 +64,7 @@
         <hyte.jakarta.transaction-api.version>2.0.1</hyte.jakarta.transaction-api.version>
         <hyte.jakarta.websocket-api.version>2.2.0</hyte.jakarta.websocket-api.version>
         <hyte.jakarta.ws.rs-api.version>4.0.0</hyte.jakarta.ws.rs-api.version>
-        <hyte.jakarta.xml.bind-api.version>4.0.5</hyte.jakarta.xml.bind-api.version>
+        <hyte.jakarta.xml.bind-api.version>4.0.6</hyte.jakarta.xml.bind-api.version>
         <hyte.jakarta.xml.soap-api.version>3.0.2</hyte.jakarta.xml.soap-api.version>
         <hyte.jakarta.xml.ws-api.version>4.0.3</hyte.jakarta.xml.ws-api.version>
         <!-- pax versions -->
@@ -87,6 +87,11 @@
         <hyte.jspecify.version>1.0.1</hyte.jspecify.version>
         <!-- jaxb-tools (org.jvnet.jaxb, formerly org.jvnet.jaxb2_commons:jaxb2-basics): the Jakarta / JAXB 4 line -->
         <hyte.jaxb-plugins.version>4.0.16</hyte.jaxb-plugins.version>
+        <!-- JAXB runtime (jaxb-runtime, jaxb-core, txw2) and the istack version of its BOM. Newer than Karaf
+             4.5.0's 4.0.9: etc/org.apache.karaf.features.xml replaces Karaf's versions in every feature, the
+             jars ship in system/. Drop the override once Karaf ships this version -->
+        <hyte.jaxb.version>4.0.10</hyte.jaxb.version>
+        <hyte.istack.version>4.1.3</hyte.istack.version>
         <!-- upstream xstream is an OSGi bundle with javax.activation optional; the servicemix wrap requires javax.activation -->
         <hyte.xstream.version>1.4.21</hyte.xstream.version>
         <hyte.jettison.version>1.5.8</hyte.jettison.version>
