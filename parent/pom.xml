@@ -103,7 +103,6 @@
         <hyte.log4j2.version>2.26.1</hyte.log4j2.version>
         <hyte.slf4j.version>2.0.6</hyte.slf4j.version>
         <hyte.slf4j.version.range>[2,3)</hyte.slf4j.version.range>
-        <hyte.smx.bundles.jasypt.version>1.9.3_1</hyte.smx.bundles.jasypt.version>
         <hyte.smx.bundles.jasypt-spring31.version>1.9.3_1</hyte.smx.bundles.jasypt-spring31.version>
         <hyte.smx.bundles.xpp3.version>1.1.4c_5</hyte.smx.bundles.xpp3.version>
         <hyte.snakeyaml.version>2.7</hyte.snakeyaml.version>

@@ -127,9 +127,9 @@
 				<version>${hyte.h2.version}</version>
 			</dependency>
 			<dependency>
-				<groupId>org.apache.servicemix.bundles</groupId>
-				<artifactId>org.apache.servicemix.bundles.jasypt</artifactId>
-				<version>${hyte.smx.bundles.jasypt.version}</version>
+				<groupId>org.jasypt</groupId>
+				<artifactId>jasypt</artifactId>
+				<version>${hyte.jasypt.version}</version>
 			</dependency>
 			<dependency>
 				<groupId>org.apache.servicemix.bundles</groupId>

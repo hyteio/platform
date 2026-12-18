@@ -8,6 +8,7 @@ import java.net.http.WebSocket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -136,6 +137,20 @@ public class HYTEConsoleFeaturesIT extends DistroTestSupport {
                 "aries-blueprint", "jasypt-encryption", "scr", "management",
                 "pax-url-wrap", "pax-web-http-war", "pax-web-karaf", "pax-web-jetty-websockets",
                 "hyte-activemq-broker", "hyte-rest", "camel-jms", "hyte-model", "hyte-db"));
+
+        // jasypt-encryption (Karaf) and hyte-activemq-broker both need jasypt: one bundle provides it
+        assertSingleExporter("org.jasypt.encryption.pbe");
+    }
+
+    /** package:exports -d only reports the same package at the same version; this counts any version. */
+    private void assertSingleExporter(String packageName) throws Exception {
+        String exports = karafClient("package:exports --no-format");
+        List<String> exporters = exports.lines()
+                .filter(line -> line.split("\t")[0].trim().equals(packageName)).toList();
+        if (exporters.size() != 1) {
+            throw new AssertionError(packageName + " must have one exporter, found " + exporters.size() + ":\n  "
+                    + String.join("\n  ", exporters) + "\npackage:exports:\n" + head(exports));
+        }
     }
 
     /** Replaces the distro's whole featuresBoot block (up to the blank line ending it). */
