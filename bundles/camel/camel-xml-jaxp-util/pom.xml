@@ -11,6 +11,9 @@
   <packaging>bundle</packaging>
   <properties>
     <hyte.camel.artifact>camel-xml-jaxp-util</hyte.camel.artifact>
+    <!-- org.apache.camel.util.xml ships in camel-xml-jaxp, see there -->
+    <hyte.osgi.export>org.apache.camel.util.xml.pretty;version=${hyte.camel.version};-noimport:=true</hyte.osgi.export>
+    <hyte.camel.osgi.private>org.apache.camel.util.xml.pretty</hyte.camel.osgi.private>
   </properties>
   <dependencies>
     <dependency>
