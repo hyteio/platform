@@ -95,6 +95,9 @@
              jars ship in system/. Drop the override once Karaf ships this version -->
         <hyte.jaxb.version>4.0.10</hyte.jaxb.version>
         <hyte.istack.version>4.1.3</hyte.istack.version>
+        <!-- how jakarta.xml.bind-api finds the JAXB runtime in OSGi. It starts before the API (etc/startup.properties):
+             its other way, ServiceLoader through SPI Fly, is never wired, as SPI Fly is a feature installed later -->
+        <hyte.osgi-resource-locator.version>3.0.0</hyte.osgi-resource-locator.version>
         <!-- upstream xstream is an OSGi bundle with javax.activation optional; the servicemix wrap requires javax.activation -->
         <hyte.xstream.version>1.4.21</hyte.xstream.version>
         <hyte.jettison.version>1.5.8</hyte.jettison.version>
