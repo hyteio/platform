@@ -9,7 +9,7 @@ HYTE Platform provides a standards-based runtime for running modular application
  * Java 25 (runtime and build; bytecode targets Java 17)
  * Jakarta EE APIs (upstream jakarta.* API jars: JMS 3.1, Servlet 6.1, RESTful Web Services 4.0, XML Binding 4.0)
  * Apache ActiveMQ (v6.4.0) for messaging and eventing
- * Apache Camel (v4.23.0) for integration and low-code process flows
+ * Apache Camel (v4.24.0) for integration and low-code process flows
  * Apache CXF (v4.2.5) for REST APIs (Jakarta RESTful Web Services), wired with OSGi Declarative Services
  * Apache Karaf (v4.5.0) lightweight runtime, with Eclipse Jetty (v12.1.16) on Pax Web (v11.1.4)
  * Spring Framework (v7.0.12) for ActiveMQ XML configuration and camel-jms
