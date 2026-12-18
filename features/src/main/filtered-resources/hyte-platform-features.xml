@@ -130,6 +130,7 @@
 		would leave them out. Jetty for the ws/http transports comes from hyte-jetty-ee11.
 	-->
 	<feature name="hyte-activemq-broker" description="HYTE ActiveMQ broker (no web console)" version="${hyte.activemq.version}" start-level="50">
+		<feature prerequisite="true">wrap</feature>
 		<feature>aries-blueprint</feature>
 		<feature>shell-compat</feature>
 		<feature version="${hyte.jetty.version}">hyte-jetty-ee11</feature>
@@ -143,7 +144,9 @@
 		<bundle>mvn:com.fasterxml.jackson.core/jackson-databind/${hyte.jackson.version}</bundle>
 		<bundle>mvn:com.fasterxml.jackson.core/jackson-annotations/${hyte.jackson-annotations.version}</bundle>
 		<bundle>mvn:com.fasterxml.jackson.datatype/jackson-datatype-jsr310/${hyte.jackson.version}</bundle>
-		<bundle>mvn:org.apache.servicemix.bundles/org.apache.servicemix.bundles.jasypt/${hyte.smx.bundles.jasypt.version}</bundle>
+		<!-- the exact URL and start level of Karaf's jasypt-encryption feature: with both features installed
+		     there is one org.jasypt provider, not two. It exports the packages without a version -->
+		<bundle start-level="30">wrap:mvn:org.jasypt/jasypt/${hyte.jasypt.version}</bundle>
 		<bundle>mvn:org.apache.servicemix.bundles/org.apache.servicemix.bundles.jasypt-spring31/${hyte.smx.bundles.jasypt-spring31.version}</bundle>
 		<bundle dependency="true">mvn:commons-codec/commons-codec/${hyte.commons-codec.version}</bundle>
 		<capability>activemq-broker;provider:=hyte</capability>
