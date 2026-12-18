@@ -37,7 +37,7 @@ import io.hyte.platform.sample.SampleFlowVerifier;
  * </ul>
  * NOTE: feature versions matter -- wrap and pax-url-wrap are versioned by pax-url,
  * pax-web-http-war by KARAF (it is a karaf standard wrapper feature), pax-web-karaf by pax-web,
- * and pax-web-jetty-websockets by JETTY.
+ * and pax-web-jetty-websockets by the JETTY version of the pax-web features file.
  */
 public class HYTEConsoleFeaturesIT extends DistroTestSupport {
 
@@ -61,7 +61,7 @@ public class HYTEConsoleFeaturesIT extends DistroTestSupport {
         String karaf = System.getProperty("hyte.karaf.version");
         String paxWeb = System.getProperty("hyte.pax-web.version");
         String paxUrl = System.getProperty("hyte.pax-url.version");
-        String jetty = System.getProperty("hyte.jetty.version");
+        String jetty = System.getProperty("hyte.pax-web.jetty.version");
 
         // the hyte-console staged boot (two karaf-core stages, then the pax web/url features),
         // followed by the hyte product features the sample bundle and broker need

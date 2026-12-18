@@ -290,7 +290,7 @@
                 <hyte.karaf.version>${hyte.karaf.version}</hyte.karaf.version>
                 <hyte.pax-web.version>${hyte.pax-web.version}</hyte.pax-web.version>
                 <hyte.pax-url.version>${hyte.pax-url.version}</hyte.pax-url.version>
-                <hyte.jetty.version>${hyte.jetty.version}</hyte.jetty.version>
+                <hyte.pax-web.jetty.version>${hyte.pax-web.jetty.version}</hyte.pax-web.jetty.version>
                 <hyte.sample.jar>${io.hyte.platform:sample:jar}</hyte.sample.jar>
                 <hyte.h2.jar>${com.h2database:h2:jar}</hyte.h2.jar>
                 <hyte.h2.version>${hyte.h2.version}</hyte.h2.version>

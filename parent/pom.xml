@@ -17,15 +17,15 @@
         <hyte.camel.version>4.23.0</hyte.camel.version>
         <hyte.camel.osgi.range>[4.23,4.24)</hyte.camel.osgi.range>
         <hyte.cxf.version>4.2.5</hyte.cxf.version>
-        <hyte.jetty.version>12.1.14</hyte.jetty.version>
+        <hyte.jetty.version>12.1.16</hyte.jetty.version>
         <hyte.karaf.version>4.5.0</hyte.karaf.version>
         <hyte.pax-url.version>3.0.3</hyte.pax-url.version>
         <!-- the platform's one Spring line (broker and Camel): upstream jars wrapped at install
              (hyte-spring7, hyte-spring7-jms features); never spring-web -->
-        <hyte.spring7.version>7.0.9</hyte.spring7.version>
+        <hyte.spring7.version>7.0.12</hyte.spring7.version>
         <hyte.spring7.osgi.range>[7.0,8)</hyte.spring7.osgi.range>
         <!-- Spring ${hyte.spring7.version}'s own micrometer-observation version (compile dependency of spring-context, spring-jms) -->
-        <hyte.micrometer.version>1.16.7</hyte.micrometer.version>
+        <hyte.micrometer.version>1.16.10</hyte.micrometer.version>
         <hyte.h2.version>2.5.252</hyte.h2.version>
         <!--
             Jakarta API set (fixed). Exactly one upstream jakarta.* API jar per spec, and a named
@@ -71,6 +71,9 @@
         <hyte.pax-logging.version>2.3.5</hyte.pax-logging.version>
         <hyte.pax-swissbox.version>1.8.5</hyte.pax-swissbox.version>
         <hyte.pax-web.version>11.1.4</hyte.pax-web.version>
+        <!-- the Jetty version in that pax-web's features file: names its pax-web-jetty* features. The bundles are
+             replaced with ${hyte.jetty.version} by etc/org.apache.karaf.features.xml -->
+        <hyte.pax-web.jetty.version>12.1.14</hyte.pax-web.jetty.version>
         <!-- lib dependencies -->
         <hyte.asm.version>9.11.1</hyte.asm.version>
         <hyte.commons-codec.version>1.23.0</hyte.commons-codec.version>
@@ -81,8 +84,8 @@
         <!-- must be the exact version in pax-web's pax-web-jsp feature: local-repo serves it offline -->
         <hyte.ecj.version>3.46.100</hyte.ecj.version>
         <hyte.jasypt.version>1.9.3</hyte.jasypt.version>
-        <hyte.jackson.version>2.22.4</hyte.jackson.version>
-        <hyte.jackson-annotations.version>2.22</hyte.jackson-annotations.version>
+        <hyte.jackson.version>2.23.1</hyte.jackson.version>
+        <hyte.jackson-annotations.version>2.23</hyte.jackson-annotations.version>
         <!-- a mandatory import of micrometer-commons (Spring 7), camel-api and cxf-rt-transports-http -->
         <hyte.jspecify.version>1.0.1</hyte.jspecify.version>
         <!-- jaxb-tools (org.jvnet.jaxb, formerly org.jvnet.jaxb2_commons:jaxb2-basics): the Jakarta / JAXB 4 line -->
