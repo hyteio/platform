@@ -58,7 +58,7 @@ public class HYTEMQJettyConfigIT extends DistroTestSupport {
             throw new AssertionError("featuresBoot no longer ends with hyte-activemq-broker:\n" + features);
         }
         Files.writeString(featuresCfg, features.replace("    hyte-activemq-broker\n", "    hyte-activemq-broker, \\\n"
-                + "    pax-web-jetty-websockets/" + System.getProperty("hyte.jetty.version") + "\n"), StandardCharsets.UTF_8);
+                + "    pax-web-jetty-websockets/" + System.getProperty("hyte.pax-web.jetty.version") + "\n"), StandardCharsets.UTF_8);
         deployWebSocketEchoBundle();
 
         // steps 2 and 3: the TLS files appended to the list, the documented properties set (a later
