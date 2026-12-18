@@ -89,6 +89,13 @@
       <version>${hyte.jakarta.websocket-api.version}</version>
       <scope>test</scope>
     </dependency>
+    <!-- the ITs' JAXB probe: the API only, the container provides the runtime -->
+    <dependency>
+      <groupId>jakarta.xml.bind</groupId>
+      <artifactId>jakarta.xml.bind-api</artifactId>
+      <version>${hyte.jakarta.xml.bind-api.version}</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>junit</groupId>
       <artifactId>junit</artifactId>

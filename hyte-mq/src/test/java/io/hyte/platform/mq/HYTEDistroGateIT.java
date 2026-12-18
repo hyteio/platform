@@ -41,6 +41,8 @@ import io.hyte.platform.sample.SampleFlowVerifier;
  *       work on JDK 25+, where Subject.getSubject throws (JEP 486);</li>
  *   <li><b>web server</b> ({@link #assertWebServer}): pax-web applied every Jetty file of
  *       etc/org.ops4j.pax.web.cfg and the security response headers are sent;</li>
+ *   <li><b>JAXB</b> ({@link #assertJaxbLookup}): {@code JAXBContext.newInstance} works in a bundle that
+ *       imports only the JAXB API;</li>
  *   <li><b>virtual threads</b> (hyte-mq): with the broker's virtual-thread task runner and Camel's
  *       virtual threads on, a JFR recording from JVM start must show virtual threads started and
  *       none pinned while the in-container flow and OpenWire clients carry traffic. Pins during
@@ -67,6 +69,7 @@ public class HYTEDistroGateIT extends DistroTestSupport {
         // the sample (in-container traffic) needs h2: appended after the boot list's (wrap) stage
         appendBootFeature("hyte-db");
         deploySampleBundle();
+        deployJaxbProbeBundle();
 
         Path jfc = distroHome.resolve("etc/hyte-vt.jfc");
         copyTestResource("vt.jfc", jfc);
@@ -98,6 +101,7 @@ public class HYTEDistroGateIT extends DistroTestSupport {
 
         assertContainerJdk();
         assertOfflineBoot();
+        assertJaxbLookup(30_000);
         assertWebServer();
         assertJaasOnCurrentJdk(rmiRegistryPort, rmiServerPort);
         assertVirtualThreads(recording, windowStart, windowEnd);
@@ -109,6 +113,7 @@ public class HYTEDistroGateIT extends DistroTestSupport {
         unpackDistro(Path.of(System.getProperty("hyte.gate.workdir")).resolve("db"), "hyte.db");
         int rmiRegistryPort = freePort();
         int rmiServerPort = freePort();
+        deployJaxbProbeBundle();
         assertNoConflictingInstance();
         startDistro(Map.of(
                 "ORG_APACHE_KARAF_MANAGEMENT_RMIREGISTRYPORT", String.valueOf(rmiRegistryPort),
@@ -116,6 +121,7 @@ public class HYTEDistroGateIT extends DistroTestSupport {
         waitForBootFeatures(180_000);
         assertContainerJdk();
         assertOfflineBoot();
+        assertJaxbLookup(30_000);
         assertWebServer();
         assertJaasOnCurrentJdk(rmiRegistryPort, rmiServerPort);
     }

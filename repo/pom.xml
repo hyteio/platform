@@ -194,6 +194,12 @@
         </exclusion>
       </exclusions>
     </dependency>
+    <!-- lets JAXBContext.newInstance find the JAXB runtime in OSGi (started by etc/startup.properties) -->
+    <dependency>
+      <groupId>org.glassfish.hk2</groupId>
+      <artifactId>osgi-resource-locator</artifactId>
+      <version>${hyte.osgi-resource-locator.version}</version>
+    </dependency>
     <!-- Start hyte-model (Jakarta): JAXB 4 runtime comes from Karaf's framework feature -->
     <dependency>
       <groupId>org.jvnet.jaxb</groupId>
@@ -1433,13 +1439,13 @@
               <copyPom>true</copyPom>
               <excludeTransitive>true</excludeTransitive>
               <!-- Nothing that ships in system/ is copied here as well:
-                   - org.ops4j, org.ow2.asm and JAXB (with its API and istack) go to system/
+                   - org.ops4j, org.ow2.asm and JAXB (with its API, istack and the hk2 locator) go to system/
                      (copy.system below);
                    - jakarta.activation-api is in Karaf's system/ at the pinned hyte.jakarta.* version.
                      If the pin moves away from Karaf's version, the offline boot in HYTEDistroGateIT
                      fails; then drop the exclusion. -->
               <excludeArtifactIds>apache-karaf,jakarta.activation-api</excludeArtifactIds>
-              <excludeGroupIds>org.ops4j,org.ow2.asm,org.glassfish.jaxb,com.sun.istack,jakarta.xml.bind</excludeGroupIds>
+              <excludeGroupIds>org.ops4j,org.ow2.asm,org.glassfish.jaxb,org.glassfish.hk2,com.sun.istack,jakarta.xml.bind</excludeGroupIds>
               <outputDirectory>${project.build.directory}/local-repo</outputDirectory>
               <overWriteReleases>false</overWriteReleases>
               <overWriteSnapshots>true</overWriteSnapshots>
@@ -1455,7 +1461,7 @@
             <configuration>
               <copyPom>true</copyPom>
               <excludeTransitive>true</excludeTransitive>
-              <includeGroupIds>org.ops4j,org.ow2.asm,org.glassfish.jaxb,com.sun.istack,jakarta.xml.bind</includeGroupIds>
+              <includeGroupIds>org.ops4j,org.ow2.asm,org.glassfish.jaxb,org.glassfish.hk2,com.sun.istack,jakarta.xml.bind</includeGroupIds>
               <outputDirectory>${project.build.directory}/hyte-system</outputDirectory>
               <overWriteReleases>false</overWriteReleases>
               <overWriteSnapshots>true</overWriteSnapshots>
