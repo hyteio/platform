@@ -691,31 +691,71 @@ abstract class DistroTestSupport {
      * Needs the pax-web-jetty-websockets feature.
      */
     protected void deployWebSocketEchoBundle() throws IOException {
-        Class<?> endpoint = io.hyte.platform.mq.websocket.EchoEndpoint.class;
+        deployComponentBundle("websocket-echo", "jakarta.websocket,jakarta.websocket.server",
+                "  <service><provide interface=\"java.lang.Object\"/></service>\n"
+                        + "  <property name=\"org.ops4j.pax.web.http.whiteboard.websocket\" type=\"Boolean\" value=\"true\"/>\n",
+                io.hyte.platform.mq.websocket.EchoEndpoint.class);
+    }
+
+    /** Hot-deploys {@link io.hyte.platform.mq.jaxb.JaxbProbe}, for {@link #assertJaxbLookup}. */
+    protected void deployJaxbProbeBundle() throws IOException {
+        deployComponentBundle("jaxb-probe", "jakarta.xml.bind,jakarta.xml.bind.annotation", "",
+                io.hyte.platform.mq.jaxb.JaxbProbe.class, io.hyte.platform.mq.jaxb.JaxbProbe.Item.class);
+    }
+
+    /**
+     * A bundle that imports only the JAXB API gets a working JAXBContext: jakarta.xml.bind-api finds the
+     * runtime through osgi-resource-locator, which etc/startup.properties starts before it. Needs
+     * {@link #deployJaxbProbeBundle}.
+     */
+    protected void assertJaxbLookup(long timeoutMillis) throws Exception {
+        Path result = distroHome.resolve("data").resolve(io.hyte.platform.mq.jaxb.JaxbProbe.RESULT);
+        long deadline = System.currentTimeMillis() + timeoutMillis;
+        while (!Files.isRegularFile(result)) {
+            if (System.currentTimeMillis() > deadline) {
+                throw new AssertionError("the JAXB probe bundle never ran\nkaraf.log tail:\n" + karafLogTail(40));
+            }
+            Thread.sleep(500);
+        }
+        java.util.List<String> attempts = Files.readAllLines(result);
+        if (attempts.size() != io.hyte.platform.mq.jaxb.JaxbProbe.ATTEMPTS
+                || !attempts.stream().allMatch(l -> l.startsWith(io.hyte.platform.mq.jaxb.JaxbProbe.OK))) {
+            throw new AssertionError("JAXBContext.newInstance does not work in a bundle:\n  "
+                    + String.join("\n  ", attempts));
+        }
+    }
+
+    /**
+     * Hot-deploys a bundle built here from compiled test classes: the first class is an immediate
+     * Declarative Services component, described further by {@code componentXml}.
+     */
+    private void deployComponentBundle(String name, String importPackage, String componentXml, Class<?>... classes)
+            throws IOException {
         java.util.jar.Manifest manifest = new java.util.jar.Manifest();
         java.util.jar.Attributes main = manifest.getMainAttributes();
         main.put(java.util.jar.Attributes.Name.MANIFEST_VERSION, "1.0");
         main.putValue("Bundle-ManifestVersion", "2");
-        main.putValue("Bundle-SymbolicName", "io.hyte.platform.it.websocket-echo");
+        main.putValue("Bundle-SymbolicName", "io.hyte.platform.it." + name);
         main.putValue("Bundle-Version", "1.0.0");
-        main.putValue("Import-Package", "jakarta.websocket,jakarta.websocket.server");
-        main.putValue("Service-Component", "OSGI-INF/echo.xml");
-        String component = String.join("\n",
-                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-                "<scr:component xmlns:scr=\"http://www.osgi.org/xmlns/scr/v1.3.0\" name=\"hyte-it-websocket-echo\""
-                        + " immediate=\"true\">",
-                "  <implementation class=\"" + endpoint.getName() + "\"/>",
-                "  <service><provide interface=\"java.lang.Object\"/></service>",
-                "  <property name=\"org.ops4j.pax.web.http.whiteboard.websocket\" type=\"Boolean\" value=\"true\"/>",
-                "</scr:component>", "");
-        String classEntry = endpoint.getName().replace('.', '/') + ".class";
-        Path jar = Files.createDirectories(distroHome.resolve("deploy")).resolve("websocket-echo.jar");
-        try (java.util.jar.JarOutputStream out = new java.util.jar.JarOutputStream(Files.newOutputStream(jar), manifest);
-                java.io.InputStream classBytes = endpoint.getClassLoader().getResourceAsStream(classEntry)) {
-            out.putNextEntry(new java.util.jar.JarEntry(classEntry));
-            classBytes.transferTo(out);
-            out.closeEntry();
-            out.putNextEntry(new java.util.jar.JarEntry("OSGI-INF/echo.xml"));
+        main.putValue("Import-Package", importPackage);
+        main.putValue("Service-Component", "OSGI-INF/component.xml");
+        String component = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                + "<scr:component xmlns:scr=\"http://www.osgi.org/xmlns/scr/v1.3.0\" name=\"hyte-it-" + name
+                + "\" immediate=\"true\">\n"
+                + "  <implementation class=\"" + classes[0].getName() + "\"/>\n"
+                + componentXml
+                + "</scr:component>\n";
+        Path jar = Files.createDirectories(distroHome.resolve("deploy")).resolve(name + ".jar");
+        try (java.util.jar.JarOutputStream out = new java.util.jar.JarOutputStream(Files.newOutputStream(jar), manifest)) {
+            for (Class<?> type : classes) {
+                String classEntry = type.getName().replace('.', '/') + ".class";
+                out.putNextEntry(new java.util.jar.JarEntry(classEntry));
+                try (java.io.InputStream classBytes = type.getClassLoader().getResourceAsStream(classEntry)) {
+                    classBytes.transferTo(out);
+                }
+                out.closeEntry();
+            }
+            out.putNextEntry(new java.util.jar.JarEntry("OSGI-INF/component.xml"));
             out.write(component.getBytes(StandardCharsets.UTF_8));
             out.closeEntry();
         }
