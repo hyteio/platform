@@ -11,6 +11,10 @@
   <packaging>bundle</packaging>
   <properties>
     <hyte.camel.artifact>camel-xml-jaxp</hyte.camel.artifact>
+    <!-- Camel 4.24 splits org.apache.camel.util.xml over camel-xml-jaxp and camel-xml-jaxp-util
+         (XmlStringHelper, which the simple language uses): the whole package ships here -->
+    <hyte.osgi.export>!org.apache.camel.util.xml.pretty,org.apache.camel*;version=${hyte.camel.version};-noimport:=true</hyte.osgi.export>
+    <hyte.camel.osgi.private>!org.apache.camel.util.xml.pretty,org.apache.camel*</hyte.camel.osgi.private>
   </properties>
   <dependencies>
     <dependency>
@@ -23,6 +27,18 @@
       <scope>provided</scope>
       <exclusions>
         <!-- other Camel jars are separate bundles: keep their packages off this bundle's classpath -->
+        <exclusion>
+          <groupId>org.apache.camel</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-xml-jaxp-util</artifactId>
+      <version>${hyte.camel.version}</version>
+      <scope>provided</scope>
+      <exclusions>
         <exclusion>
           <groupId>org.apache.camel</groupId>
           <artifactId>*</artifactId>

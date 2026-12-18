@@ -14,8 +14,8 @@
         <!-- frameworks -->
         <hyte.activemq.version>6.4.0</hyte.activemq.version>
         <!-- upstream Camel jars, bundled by bundles/camel (camel-karaf has no ${hyte.camel.version} release yet) -->
-        <hyte.camel.version>4.23.0</hyte.camel.version>
-        <hyte.camel.osgi.range>[4.23,4.24)</hyte.camel.osgi.range>
+        <hyte.camel.version>4.24.0</hyte.camel.version>
+        <hyte.camel.osgi.range>[4.24,4.25)</hyte.camel.osgi.range>
         <hyte.cxf.version>4.2.5</hyte.cxf.version>
         <hyte.jetty.version>12.1.14</hyte.jetty.version>
         <hyte.karaf.version>4.5.0</hyte.karaf.version>

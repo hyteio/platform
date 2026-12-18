@@ -11,6 +11,8 @@
   <packaging>bundle</packaging>
   <properties>
     <hyte.camel.artifact>camel-tooling-model</hyte.camel.artifact>
+    <!-- new in Camel 4.24, optional upstream: only SecurityAdvisoryParser (Camel's own advisory files) uses it -->
+    <hyte.osgi.import>org.snakeyaml.engine.*;resolution:=optional,${hyte.camel.osgi.import.defaults}</hyte.osgi.import>
   </properties>
   <dependencies>
     <dependency>
