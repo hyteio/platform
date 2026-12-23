@@ -14,7 +14,7 @@ HYTE Platform provides a standards-based runtime for running modular application
  * Apache Karaf (v4.5.0) lightweight runtime, with Eclipse Jetty (v12.1.16) on Pax Web (v11.1.4)
  * Spring Framework (v7.0.12) for ActiveMQ XML configuration and camel-jms
  * Jackson (v2.23.1) for JSON data formats
- * H2 Database (v2.5.252) in HYTE DB
+ * H2 Database (v2.6.260) in HYTE DB
  * LMAX disruptor (v3.4.4) for high-speed async logging with log4j2
 
 Latest version: 4.4.8.hyte-26100

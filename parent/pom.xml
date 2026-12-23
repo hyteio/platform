@@ -26,7 +26,7 @@
         <hyte.spring7.osgi.range>[7.0,8)</hyte.spring7.osgi.range>
         <!-- Spring ${hyte.spring7.version}'s own micrometer-observation version (compile dependency of spring-context, spring-jms) -->
         <hyte.micrometer.version>1.16.10</hyte.micrometer.version>
-        <hyte.h2.version>2.5.252</hyte.h2.version>
+        <hyte.h2.version>2.6.260</hyte.h2.version>
         <!--
             Jakarta API set (fixed). Exactly one upstream jakarta.* API jar per spec, and a named
             provider for each. Not allowed on this line: org.apache.geronimo.specs,
