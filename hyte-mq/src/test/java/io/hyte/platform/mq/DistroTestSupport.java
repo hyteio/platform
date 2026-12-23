@@ -221,7 +221,8 @@ abstract class DistroTestSupport {
             throw new AssertionError("bin/client '" + command + "' failed:\n" + head(output)
                     + "\nstderr:\n" + head(Files.readString(stderr, StandardCharsets.UTF_8)));
         }
-        return output;
+        // while SSH is not up yet, the client reports each retry (-r) on stdout, before the command's output
+        return output.replaceAll("(?m)^retrying \\(attempt \\d+\\) \\.\\.\\.\\R", "");
     }
 
     /** Provisions a broker post-install: xbean XML + org.apache.activemq.server-*.cfg factory config. */

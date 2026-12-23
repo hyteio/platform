@@ -54,6 +54,8 @@ public class HYTEDistroGateIT extends DistroTestSupport {
 
     private static final String JFR_RECORDING = "hytevt";
     private static final Duration LONG_PIN = Duration.ofMillis(20);
+    /** The stages of the distributions' featuresBoot: "(wrap)", then everything else. */
+    private static final int BOOT_STAGES = 2;
 
     @Test
     public void hytemqOfflineJaasAndVirtualThreads() throws Exception {
@@ -149,13 +151,16 @@ public class HYTEDistroGateIT extends DistroTestSupport {
                 StandardCharsets.UTF_8);
     }
 
-    /** Waits for the boot features to finish (karaf logs "Done." from the features service). */
+    /**
+     * Waits for the boot features to finish: karaf logs "Done." from the features service after each stage
+     * of featuresBoot, which are "(wrap)" and then everything else.
+     */
     private void waitForBootFeatures(long timeoutMillis) throws Exception {
         Path log = distroHome.resolve("data/log/karaf.log");
         long deadline = System.currentTimeMillis() + timeoutMillis;
         while (System.currentTimeMillis() < deadline) {
             if (Files.isRegularFile(log) && Files.readAllLines(log).stream()
-                    .anyMatch(l -> l.contains("FeaturesServiceImpl") && l.contains("Done."))) {
+                    .filter(l -> l.contains("FeaturesServiceImpl") && l.contains("Done.")).count() >= BOOT_STAGES) {
                 Thread.sleep(5000); // let the last bundles of the boot start
                 return;
             }
