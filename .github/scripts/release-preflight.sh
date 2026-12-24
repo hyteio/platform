@@ -11,12 +11,12 @@
 #   GITHUB_REPOSITORY                    owner/repo
 #   GH_TOKEN                             optional: a token that can read the repository's rules
 # Optional: CENTRAL_URL, CENTRAL_NAMESPACE (io.hyte.platform), CENTRAL_ARTIFACT (hyte-runtime),
-#   GPG_MIN_DAYS (30), GITHUB_API_URL.
+#   GPG_MIN_DAYS (30), GPG_SIGNING_KEY (HYTE's signing key for releases from GitHub), GITHUB_API_URL.
 #
 # Checks: every secret is set (no surrounding whitespace in the Central token); Central accepts
 # the token and RELEASE_VERSION is not already published; the GPG key imports, is not expiring,
-# and signs with GPG_PASSPHRASE; the signing key is on a keyserver Central reads; no branch or tag
-# rule rejects the release push of github-actions[bot].
+# is the one for releases from GitHub, and signs with GPG_PASSPHRASE; the signing key is on a
+# keyserver Central reads; no branch or tag rule rejects the release push of github-actions[bot].
 # Runs every check and fails at the end if any failed. Never prints a secret value. Writes a
 # results table to $GITHUB_STEP_SUMMARY when set.
 set -uo pipefail
@@ -25,6 +25,9 @@ CENTRAL_URL="${CENTRAL_URL:-https://central.sonatype.com}"
 CENTRAL_NAMESPACE="${CENTRAL_NAMESPACE:-io.hyte.platform}"
 CENTRAL_ARTIFACT="${CENTRAL_ARTIFACT:-hyte-runtime}"
 GPG_MIN_DAYS="${GPG_MIN_DAYS:-30}"
+# "HYTE Releases <ci@hyte.io>" (F1EA7850812B08390A5B216C323625BF9E6CF88F) has one signing key per use, so a
+# signature shows where a release came from. This is the one for releases from GitHub.
+GPG_SIGNING_KEY="${GPG_SIGNING_KEY:-2ABA5E3C42D8260A487012D870376D59A266DE11}"
 GITHUB_API_URL="${GITHUB_API_URL:-https://api.github.com}"
 : "${RELEASE_VERSION:?RELEASE_VERSION is required}"
 : "${BRANCH:?BRANCH is required}"
@@ -119,7 +122,9 @@ if $gpg_ok; then
                 $1=="fpr" && $10==sig { sexp=kexp }
                 END { e=sexp; if (pexp!="" && (e=="" || pexp<e)) e=pexp; print e }')
             now=$(date +%s)
-            if [[ -z "$expiry" ]]; then
+            if [[ "$signing_fpr" != "$GPG_SIGNING_KEY" ]]; then
+                fail "GPG key" "GPG_PRIVATE_KEY signs with $signing_fpr, not with the key for releases from GitHub, $GPG_SIGNING_KEY"
+            elif [[ -z "$expiry" ]]; then
                 pass "GPG signing" "signs with key $signing_fpr (primary $primary_fpr), no expiry"
             elif (( expiry < now + GPG_MIN_DAYS * 86400 )); then
                 fail "GPG key" "signing key $signing_fpr expires within $GPG_MIN_DAYS days ($(fmt_date "$expiry")): extend it and re-publish the public key"
