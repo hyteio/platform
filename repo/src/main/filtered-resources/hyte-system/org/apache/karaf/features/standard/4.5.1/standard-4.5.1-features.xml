@@ -16,17 +16,17 @@
       See the License for the specific language governing permissions and
       limitations under the License.
 -->
-<features name="standard-4.5.0" xmlns="http://karaf.apache.org/xmlns/features/v1.3.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://karaf.apache.org/xmlns/features/v1.3.0 http://karaf.apache.org/xmlns/features/v1.3.0">
+<features name="standard-4.5.1" xmlns="http://karaf.apache.org/xmlns/features/v1.3.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://karaf.apache.org/xmlns/features/v1.3.0 http://karaf.apache.org/xmlns/features/v1.3.0">
 
 	<repository>mvn:org.ops4j.pax.web/pax-web-features/${hyte.pax-web.version}/xml/features</repository>
 
-    <feature version="4.5.0" description="Services Security for Karaf" name="service-security">
+    <feature version="4.5.1" description="Services Security for Karaf" name="service-security">
         <feature>jaas-boot</feature>
         <feature>aries-proxy</feature>
-        <bundle start-level="10">mvn:org.apache.karaf.service/org.apache.karaf.service.guard/4.5.0</bundle>
+        <bundle start-level="10">mvn:org.apache.karaf.service/org.apache.karaf.service.guard/4.5.1</bundle>
     </feature>
 
-    <feature name="aries-proxy" description="Aries Proxy" version="4.5.0">
+    <feature name="aries-proxy" description="Aries Proxy" version="4.5.1">
         <!-- false to avoid restarts of proxy which cascades badly -->
         <bundle dependency="false" start-level="20">mvn:org.ow2.asm/asm/9.11.1</bundle>
         <bundle dependency="false" start-level="20">mvn:org.ow2.asm/asm-util/9.11.1</bundle>
@@ -37,7 +37,7 @@
         <bundle start-level="20">mvn:org.apache.aries.proxy/org.apache.aries.proxy/2.0.0</bundle>
     </feature>
 
-    <feature name="aries-blueprint" description="Aries Blueprint" version="4.5.0">
+    <feature name="aries-blueprint" description="Aries Blueprint" version="4.5.1">
         <feature>aries-proxy</feature>
         <bundle dependency="true" start-level="20">mvn:org.apache.aries/org.apache.aries.util/2.0.0</bundle>
         <bundle start-level="20">mvn:org.apache.aries.blueprint/org.apache.aries.blueprint.core.compatibility/1.0.0</bundle>
@@ -46,7 +46,7 @@
         <bundle start-level="20">mvn:org.apache.aries.blueprint/org.apache.aries.blueprint.core/1.10.3</bundle>
         <conditional>
             <condition>bundle</condition>
-            <bundle start-level="30">mvn:org.apache.karaf.bundle/org.apache.karaf.bundle.blueprintstate/4.5.0</bundle>
+            <bundle start-level="30">mvn:org.apache.karaf.bundle/org.apache.karaf.bundle.blueprintstate/4.5.1</bundle>
         </conditional>
         <capability>
             osgi.service;effective:=active;objectClass=org.apache.aries.blueprint.services.ParserService,
@@ -54,9 +54,9 @@
         </capability>
     </feature>
 
-    <feature name="feature" description="Features Support" version="4.5.0">
-        <bundle start-level="1">mvn:org.apache.karaf.features/org.apache.karaf.features.extension/4.5.0</bundle>
-        <bundle start-level="15">mvn:org.apache.karaf.features/org.apache.karaf.features.core/4.5.0</bundle>
+    <feature name="feature" description="Features Support" version="4.5.1">
+        <bundle start-level="1">mvn:org.apache.karaf.features/org.apache.karaf.features.extension/4.5.1</bundle>
+        <bundle start-level="15">mvn:org.apache.karaf.features/org.apache.karaf.features.core/4.5.1</bundle>
         <config name="org.apache.karaf.features.repos">
 ################################################################################
 #
@@ -154,28 +154,45 @@ stop = admin
 requirement-add = admin
 requirement-remove = admin
 #
-# repo-add/repo-remove stay open to the viewer role (the plain form only reads/lists
-# a repository), but installing/uninstalling every feature in it via -i/-u requires
-# admin. The bare "= viewer" fallback is required: a command with a regex-only ACL
-# entry and no fallback is treated as admin-only for *every* invocation, because the
+# refresh reloads every features repository and reprovisions the current requirements
+# against the reloaded definitions, so it installs and starts the bundles of any installed
+# feature that a repository now redefines. It is gated to admin for the same reason as install.
+#
+refresh = admin
+#
+# repo-add registers a features repository. A repository can redefine a feature that is
+# already installed (same name and version), and the next provisioning (install, uninstall,
+# refresh, ...) then installs and starts the bundles of that definition. So repo-add is gated
+# to admin, with or without -i (which also installs every feature in the repository).
+#
+repo-add = admin
+#
+# repo-remove stays open to the viewer role, but uninstalling every feature in the repository
+# via -u requires admin. The bare "= viewer" fallback is required: a command with a regex-only
+# ACL entry and no fallback is treated as admin-only for *every* invocation, because the
 # command guard decides visibility before it knows the actual arguments.
 #
-repo-add[/.*[-][i].*/] = admin
-repo-add = viewer
 repo-remove[/.*[-][u].*/] = admin
 repo-remove = viewer
+#
+# export-bundles copies the bundles of a feature into a directory chosen by the caller, with
+# the file system permissions of the Karaf process. Writing bundles into the Karaf installation
+# (for instance the deploy folder) has the same effect as feature:install, so it is gated to
+# admin like install.
+#
+export-bundles = admin
             </config>
-            <bundle start-level="30">mvn:org.apache.karaf.features/org.apache.karaf.features.command/4.5.0</bundle>
+            <bundle start-level="30">mvn:org.apache.karaf.features/org.apache.karaf.features.command/4.5.1</bundle>
         </conditional>
     </feature>
 
-    <feature name="jaas-boot" hidden="true" version="4.5.0">
+    <feature name="jaas-boot" hidden="true" version="4.5.1">
         <library export="true" delegate="true" type="boot">
-            mvn:org.apache.karaf.jaas/org.apache.karaf.jaas.boot/4.5.0
+            mvn:org.apache.karaf.jaas/org.apache.karaf.jaas.boot/4.5.1
         </library>
     </feature>
 
-    <feature name="shell" description="Karaf Shell" version="4.5.0">
+    <feature name="shell" description="Karaf Shell" version="4.5.1">
         <feature>jaas-boot</feature>
         <config name="org.apache.karaf.command.acl.shell">
 ################################################################################
@@ -204,6 +221,20 @@ nano = admin
 exec = admin
 new = admin
 java = admin
+addCommand = admin
+removeCommand = admin
+alias[/.*(-p|--persist).*/] = admin
+alias = viewer
+.invoke = admin
+.redirect = admin
+source = admin
+#
+# Files, directories and URLs given as argument to the file built-ins (cat, grep, head, tail, less, ls, sort, wc,
+# cd and tac), and the file given to history -A, -R or -W. Reading standard input, for example in
+# "bundle:list | grep foo", isn't affected.
+# When no rule matches, only admin has access.
+#
+.file = admin
         </config>
         <config name="org.apache.karaf.command.acl.scope_bundle">
 ################################################################################
@@ -395,8 +426,8 @@ disableEofExit = false
 
         </config>
         <feature>jline</feature>
-        <bundle start-level="30">mvn:org.apache.karaf.shell/org.apache.karaf.shell.core/4.5.0</bundle>
-        <bundle start-level="30">mvn:org.apache.karaf.shell/org.apache.karaf.shell.commands/4.5.0</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.shell/org.apache.karaf.shell.core/4.5.1</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.shell/org.apache.karaf.shell.commands/4.5.1</bundle>
         <conditional>
             <condition>groovy</condition>
             <config name="org.apache.karaf.command.acl.groovy">
@@ -431,55 +462,55 @@ disableEofExit = false
 exec = admin
 exec-file = admin
             </config>
-            <bundle start-level="30">mvn:org.apache.karaf.shell/org.apache.karaf.shell.groovy/4.5.0</bundle>
+            <bundle start-level="30">mvn:org.apache.karaf.shell/org.apache.karaf.shell.groovy/4.5.1</bundle>
         </conditional>
     </feature>
 
-    <feature name="jline" version="4.7.0" hidden="true">
+    <feature name="jline" version="4.7.1" hidden="true">
         <bundle dependency="true" start-level="30">mvn:org.fusesource.jansi/jansi/2.4.3</bundle>
-        <bundle start-level="30">mvn:org.jline/jline/4.7.0</bundle>
+        <bundle start-level="30">mvn:org.jline/jline/4.7.1</bundle>
     </feature>
 
-    <feature name="shell-compat" description="Karaf Shell Compatibility" version="4.5.0">
+    <feature name="shell-compat" description="Karaf Shell Compatibility" version="4.5.1">
         <feature>aries-blueprint</feature>
         <feature>shell</feature>
-        <bundle start-level="30">mvn:org.apache.karaf.shell/org.apache.karaf.shell.console/4.5.0</bundle>
-        <bundle start-level="30">mvn:org.apache.karaf.shell/org.apache.karaf.shell.table/4.5.0</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.shell/org.apache.karaf.shell.console/4.5.1</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.shell/org.apache.karaf.shell.table/4.5.1</bundle>
     </feature>
 
-    <feature name="deployer" description="Karaf Deployer" version="4.5.0">
-        <bundle start-level="26">mvn:org.apache.karaf.deployer/org.apache.karaf.deployer.features/4.5.0</bundle>
+    <feature name="deployer" description="Karaf Deployer" version="4.5.1">
+        <bundle start-level="26">mvn:org.apache.karaf.deployer/org.apache.karaf.deployer.features/4.5.1</bundle>
         <conditional>
             <condition>pax-url-wrap</condition>
-            <bundle start-level="24">mvn:org.apache.karaf.deployer/org.apache.karaf.deployer.wrap/4.5.0</bundle>
+            <bundle start-level="24">mvn:org.apache.karaf.deployer/org.apache.karaf.deployer.wrap/4.5.1</bundle>
         </conditional>
         <conditional>
             <condition>req:osgi.extender;filter:="(&amp;(osgi.extender=osgi.blueprint)(version>=1.0))"</condition>
-            <bundle start-level="24">mvn:org.apache.karaf.deployer/org.apache.karaf.deployer.blueprint/4.5.0</bundle>
+            <bundle start-level="24">mvn:org.apache.karaf.deployer/org.apache.karaf.deployer.blueprint/4.5.1</bundle>
         </conditional>
         <conditional>
             <condition>kar</condition>
-            <bundle start-level="24">mvn:org.apache.karaf.deployer/org.apache.karaf.deployer.kar/4.5.0</bundle>
+            <bundle start-level="24">mvn:org.apache.karaf.deployer/org.apache.karaf.deployer.kar/4.5.1</bundle>
         </conditional>
     </feature>
 
-    <feature name="wrapper" description="Provide OS integration" version="4.5.0">
-        <bundle start-level="30">mvn:org.apache.karaf.wrapper/org.apache.karaf.wrapper.core/4.5.0</bundle>
+    <feature name="wrapper" description="Provide OS integration" version="4.5.1">
+        <bundle start-level="30">mvn:org.apache.karaf.wrapper/org.apache.karaf.wrapper.core/4.5.1</bundle>
     </feature>
-    <feature name="service-wrapper" description="Provide OS integration (alias to wrapper feature)" version="4.5.0">
+    <feature name="service-wrapper" description="Provide OS integration (alias to wrapper feature)" version="4.5.1">
         <feature>wrapper</feature>
     </feature>
 
-    <feature name="obr" description="Provide OSGi Bundle Repository (OBR) support" version="4.5.0">
+    <feature name="obr" description="Provide OSGi Bundle Repository (OBR) support" version="4.5.1">
         <bundle start-level="30">mvn:org.apache.felix/org.osgi.service.obr/1.0.2</bundle>
         <bundle start-level="30">mvn:org.apache.felix/org.apache.felix.bundlerepository/2.0.10</bundle>
-        <bundle start-level="30">mvn:org.apache.karaf.obr/org.apache.karaf.obr.core/4.5.0</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.obr/org.apache.karaf.obr.core/4.5.1</bundle>
         <bundle start-level="30">mvn:org.ops4j.pax.url/pax-url-obr/3.0.3/jar/uber</bundle>
     </feature>
 
-    <feature name="bundle" description="Provide Bundle support" version="4.5.0">
+    <feature name="bundle" description="Provide Bundle support" version="4.5.1">
         <feature>jaas-boot</feature>
-        <bundle start-level="30">mvn:org.apache.karaf.bundle/org.apache.karaf.bundle.core/4.5.0</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.bundle/org.apache.karaf.bundle.core/4.5.1</bundle>
         <conditional>
             <condition>management</condition>
             <config name="jmx.acl.org.apache.karaf.bundle">
@@ -510,7 +541,8 @@ install = manager
 refresh = manager
 resolve = manager
 restart = manager
-setStartLevel(java.lang.String, int)[/([1-4])?[0-9]/,/.*/] = admin
+setStartLevel(java.lang.String,int)[/([1-4])?[0-9]/,/.*/] = admin
+setStartLevel(java.lang.String,int)[/.*/,/-.*|([1-4])?[0-9]/] = admin
 setStartLevel = manager
 start(java.lang.String)[/([1-4])?[0-9]/] = admin
 start = manager
@@ -556,13 +588,19 @@ update = manager
 #   -f (--force)
 # flag. Operations with -f need admin permission. Most of these operations without
 # the 'force' option can be done by a manager.
+dynamic-import = manager
 install = admin
+load-test = admin
 refresh[/.*[-][f].*/] = admin
 refresh = manager
+resolve = manager
 restart[/.*[-][f].*/] = admin
 restart = manager
 start[/.*[-][f].*/] = admin
 start = manager
+start-level[/[^,]*/] = manager                                          # manager can obtain the start level of a bundle
+start-level[/.*,[^0-9,-]*0*([5-9][0-9]|[1-9][0-9][0-9]+)./] = manager   # manager can set start levels from 50
+start-level = admin                                                     # admin can set any start level
 stop[/.*[-][f].*/] = admin
 stop = manager
 uninstall[/.*[-][f].*/] = admin
@@ -574,7 +612,7 @@ watch = admin
         </conditional>
     </feature>
 
-    <feature name="config" description="Provide OSGi ConfigAdmin support" version="4.5.0">
+    <feature name="config" description="Provide OSGi ConfigAdmin support" version="4.5.1">
         <conditional>
             <condition>management</condition>
             <config name="jmx.acl.org.apache.karaf.config">
@@ -686,19 +724,51 @@ property-set[/.*org[.]apache[.]karaf[.]command[.]acl[.].+/] = admin
 property-set[/.*org[.]apache[.]karaf[.]service[.]acl[.].+/] = admin
 update = manager
             </config>
-            <bundle start-level="30">mvn:org.apache.karaf.config/org.apache.karaf.config.command/4.5.0</bundle>
+            <bundle start-level="30">mvn:org.apache.karaf.config/org.apache.karaf.config.command/4.5.1</bundle>
         </conditional>
     </feature>
 
-    <feature name="diagnostic" description="Provide Diagnostic support" version="4.5.0">
-        <bundle start-level="30">mvn:org.apache.karaf.diagnostic/org.apache.karaf.diagnostic.core/4.5.0</bundle>
+    <feature name="diagnostic" description="Provide Diagnostic support" version="4.5.1">
+        <bundle start-level="30">mvn:org.apache.karaf.diagnostic/org.apache.karaf.diagnostic.core/4.5.1</bundle>
         <library export="true" type="boot">
-            mvn:org.apache.karaf.diagnostic/org.apache.karaf.diagnostic.boot/4.5.0
+            mvn:org.apache.karaf.diagnostic/org.apache.karaf.diagnostic.boot/4.5.1
         </library>
+        <conditional>
+            <condition>shell</condition>
+            <config name="org.apache.karaf.command.acl.dev">
+################################################################################
+#
+#    Licensed to the Apache Software Foundation (ASF) under one or more
+#    contributor license agreements.  See the NOTICE file distributed with
+#    this work for additional information regarding copyright ownership.
+#    The ASF licenses this file to You under the Apache License, Version 2.0
+#    (the "License"); you may not use this file except in compliance with
+#    the License.  You may obtain a copy of the License at
+#
+#       http://www.apache.org/licenses/LICENSE-2.0
+#
+#    Unless required by applicable law or agreed to in writing, software
+#    distributed under the License is distributed on an "AS IS" BASIS,
+#    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+#    See the License for the specific language governing permissions and
+#    limitations under the License.
+#
+################################################################################
+
+#
+# This configuration file defines the ACLs for commands in the dev subshell
+#
+# dump-create writes a zip archive (or a directory) at a path chosen by the caller, with the
+# file system permissions of the Karaf process, replacing any existing file at that path. The
+# dump also includes a heap dump of the JVM by default. It is gated to admin.
+#
+dump-create = admin
+            </config>
+        </conditional>
     </feature>
 
-    <feature name="instance" description="Provide Instance support" version="4.5.0">
-        <bundle start-level="30">mvn:org.apache.karaf.instance/org.apache.karaf.instance.core/4.5.0</bundle>
+    <feature name="instance" description="Provide Instance support" version="4.5.1">
+        <bundle start-level="30">mvn:org.apache.karaf.instance/org.apache.karaf.instance.core/4.5.1</bundle>
         <conditional>
             <condition>shell</condition>
             <config name="org.apache.karaf.command.acl.instance">
@@ -747,13 +817,13 @@ stop = admin
         </conditional>
     </feature>
 
-    <feature name="jaas-deployer" description="Allow support of blueprint JAAS configuration in the deploy folder" version="4.5.0">
+    <feature name="jaas-deployer" description="Allow support of blueprint JAAS configuration in the deploy folder" version="4.5.1">
         <feature>aries-blueprint</feature>
         <feature>jaas</feature>
-        <bundle start-level="30">mvn:org.apache.karaf.jaas.blueprint/org.apache.karaf.jaas.blueprint.config/4.5.0</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.jaas.blueprint/org.apache.karaf.jaas.blueprint.config/4.5.1</bundle>
     </feature>
 
-    <feature name="jaas" description="Provide JAAS support" version="4.5.0">
+    <feature name="jaas" description="Provide JAAS support" version="4.5.1">
         <config name="org.apache.karaf.jaas">
 ################################################################################
 #
@@ -817,8 +887,8 @@ encryption.algorithm = SHA-256
 encryption.encoding = hexadecimal
         </config>
         <feature>jaas-boot</feature>
-        <bundle start-level="30">mvn:org.apache.karaf.jaas/org.apache.karaf.jaas.config/4.5.0</bundle>
-        <bundle start-level="30">mvn:org.apache.karaf.jaas/org.apache.karaf.jaas.modules/4.5.0</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.jaas/org.apache.karaf.jaas.config/4.5.1</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.jaas/org.apache.karaf.jaas.modules/4.5.1</bundle>
         <conditional>
             <condition>shell</condition>
             <config name="org.apache.karaf.command.acl.jaas">
@@ -846,11 +916,11 @@ encryption.encoding = hexadecimal
 # Jaas commands commands have no effect until update is called.
 update = admin
             </config>
-            <bundle start-level="30">mvn:org.apache.karaf.jaas/org.apache.karaf.jaas.command/4.5.0</bundle>
+            <bundle start-level="30">mvn:org.apache.karaf.jaas/org.apache.karaf.jaas.command/4.5.1</bundle>
         </conditional>
     </feature>
 
-    <feature name="log" description="Provide Log support" version="4.5.0">
+    <feature name="log" description="Provide Log support" version="4.5.1">
         <config name="org.apache.karaf.log">
 ################################################################################
 #
@@ -895,10 +965,10 @@ color.debug = "cyan"
 color.trace = "cyan"
 pattern = "\u001b[90m%d{HH:mm:ss.SSS}\u001b[0m %h{%p}{FATAL=${color.fatal}, ERROR=${color.error}, WARN=${color.warn}, INFO=${color.info}, DEBUG=${color.debug}, TRACE=${color.trace}} \u001b[90m[%t]\u001b[0m %m%n"
         </config>
-        <bundle start-level="30">mvn:org.apache.karaf.log/org.apache.karaf.log.core/4.5.0</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.log/org.apache.karaf.log.core/4.5.1</bundle>
     </feature>
 
-    <feature name="log-light" description="Provide the log commands for the Karaf logging service (Apache Karaf Light)" version="4.5.0">
+    <feature name="log-light" description="Provide the log commands for the Karaf logging service (Apache Karaf Light)" version="4.5.1">
         <feature>shell</feature>
         <config name="org.apache.karaf.log">
 ################################################################################
@@ -937,19 +1007,19 @@ color.debug = "cyan"
 color.trace = "cyan"
 pattern = "\u001b[90m%d{HH:mm:ss.SSS}\u001b[0m %h{%p}{FATAL=${color.fatal}, ERROR=${color.error}, WARN=${color.warn}, INFO=${color.info}, DEBUG=${color.debug}, TRACE=${color.trace}} \u001b[90m[%t]\u001b[0m %m%n"
         </config>
-        <bundle start-level="30">mvn:org.apache.karaf.services/org.apache.karaf.services.logging.command/4.5.0</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.services/org.apache.karaf.services.logging.command/4.5.1</bundle>
     </feature>
 
-    <feature name="package" version="4.5.0" description="Package commands and mbeans">
-        <bundle start-level="30">mvn:org.apache.karaf.package/org.apache.karaf.package.core/4.5.0</bundle>
+    <feature name="package" version="4.5.1" description="Package commands and mbeans">
+        <bundle start-level="30">mvn:org.apache.karaf.package/org.apache.karaf.package.core/4.5.1</bundle>
     </feature>
 
-    <feature name="service" description="Provide Service support" version="4.5.0">
-        <bundle start-level="30">mvn:org.apache.karaf.service/org.apache.karaf.service.core/4.5.0</bundle>
+    <feature name="service" description="Provide Service support" version="4.5.1">
+        <bundle start-level="30">mvn:org.apache.karaf.service/org.apache.karaf.service.core/4.5.1</bundle>
     </feature>
 
-    <feature name="system" description="Provide System support" version="4.5.0">
-        <bundle start-level="30">mvn:org.apache.karaf.system/org.apache.karaf.system.core/4.5.0</bundle>
+    <feature name="system" description="Provide System support" version="4.5.1">
+        <bundle start-level="30">mvn:org.apache.karaf.system/org.apache.karaf.system.core/4.5.1</bundle>
         <conditional>
             <condition>shell</condition>
             <config name="org.apache.karaf.command.acl.system">
@@ -975,10 +1045,14 @@ pattern = "\u001b[90m%d{HH:mm:ss.SSS}\u001b[0m %h{%p}{FATAL=${color.fatal}, ERRO
 #
 # This configuration file defines the ACLs for commands in the system subshell
 #
+framework[/[^a-zA-Z0-9]*/] = viewer           # viewer can obtain the current OSGi framework
+framework = admin                             # admin can set the OSGi framework or enable/disable debug
+name[/../] = viewer                           # viewer can obtain the instance name (no argument, i.e. [])
+name = admin                                  # admin can change the instance name
 property = admin
 shutdown = admin
 start-level[/.*[1-9][0-9][0-9]+.*/] = manager # manager can set startlevels above 100
-start-level[/[^0-9]*/] = viewer               # viewer can obtain the current start level
+start-level[/../] = viewer                    # viewer can obtain the current start level (no argument, i.e. [])
 start-level = admin                           # admin can set any start level, including &lt; 100
             </config>
         </conditional>
@@ -989,7 +1063,7 @@ start-level = admin                           # admin can set any start level, i
         <capability>http-service;provider:=felix-httplite</capability>
     </feature>
 
-    <feature name="felix-http" version="2.0.10" description="Felix HTTP Service">
+    <feature name="felix-http" version="2.0.12" description="Felix HTTP Service">
         <config name="org.apache.felix.http">
 ################################################################################
 #
@@ -1015,11 +1089,11 @@ org.osgi.service.http.port=8181
         <bundle start-level="30" dependency="true">mvn:org.apache.felix/org.apache.felix.http.servlet-api/6.1.0</bundle>
         <bundle start-level="30" dependency="true">mvn:commons-fileupload/commons-fileupload/1.6.0</bundle>
         <bundle start-level="30" dependency="true">mvn:commons-io/commons-io/2.22.0</bundle>
-        <bundle start-level="30">mvn:org.apache.felix/org.apache.felix.http.jetty12/2.0.10</bundle>
+        <bundle start-level="30">mvn:org.apache.felix/org.apache.felix.http.jetty12/2.0.12</bundle>
         <capability>http-service;provider:=felix-http</capability>
         <conditional>
             <condition>webconsole</condition>
-            <bundle start-level="30">mvn:org.apache.karaf.webconsole/org.apache.karaf.webconsole.http/4.5.0</bundle>
+            <bundle start-level="30">mvn:org.apache.karaf.webconsole/org.apache.karaf.webconsole.http/4.5.1</bundle>
         </conditional>
     </feature>
 
@@ -1028,12 +1102,12 @@ org.osgi.service.http.port=8181
         <!-- HYTE: RewriteHandler for etc/jetty/jetty-rewrite.xml (security response headers); in this feature so
              pax-web-jetty's optional import of org.eclipse.jetty.rewrite.handler wires when it resolves -->
         <bundle start-level="30">mvn:org.eclipse.jetty/jetty-rewrite/${hyte.jetty.version}</bundle>
-        <bundle start-level="30">mvn:org.apache.karaf.http/org.apache.karaf.http.core/4.5.0</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.http/org.apache.karaf.http.core/4.5.1</bundle>
         <capability>http-service;provider:=pax-http</capability>
         <capability>osgi.implementation;osgi.implementation="osgi.http";version:Version="2.0"</capability>
         <conditional>
             <condition>webconsole</condition>
-            <bundle start-level="30">mvn:org.apache.karaf.webconsole/org.apache.karaf.webconsole.http/4.5.0</bundle>
+            <bundle start-level="30">mvn:org.apache.karaf.webconsole/org.apache.karaf.webconsole.http/4.5.1</bundle>
         </conditional>
     </feature>
     <feature name="http" description="Transition feature for backward compatibility" version="${hyte.pax-web.version}">
@@ -1049,22 +1123,22 @@ org.osgi.service.http.port=8181
         <feature>pax-web-http-whiteboard</feature>
     </feature>
 
-    <feature name="pax-web-http-war" description="Turn Karaf as a full WebContainer" version="4.5.0">
+    <feature name="pax-web-http-war" description="Turn Karaf as a full WebContainer" version="4.5.1">
         <feature>pax-web-http</feature>
         <feature>pax-web-war</feature>
         <feature>pax-web-jsp</feature>
         <feature>pax-web-websockets</feature>
-        <bundle start-level="30">mvn:org.apache.karaf.web/org.apache.karaf.web.core/4.5.0</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.web/org.apache.karaf.web.core/4.5.1</bundle>
     </feature>
-    <feature name="war" description="Transition feature for backward compatibility" version="4.5.0">
+    <feature name="war" description="Transition feature for backward compatibility" version="4.5.1">
         <feature>pax-web-http-war</feature>
     </feature>
 
-    <feature name="jetty" description="Transition feature for backward compatibility" version="12.1.15">
+    <feature name="jetty" description="Transition feature for backward compatibility" version="12.1.16">
         <feature>pax-web-jetty</feature>
     </feature>
 
-    <feature name="karaf-web" description="Karaf web container based on Apache Tomcat (OSGi Servlet Whiteboard and Web Application Bundles)" version="4.5.0">
+    <feature name="karaf-web" description="Karaf web container based on Apache Tomcat (OSGi Servlet Whiteboard and Web Application Bundles)" version="4.5.1">
         <config name="org.apache.karaf.services.web">
 ################################################################################
 #
@@ -1116,11 +1190,11 @@ session.timeout = 30
 realm = karaf
         </config>
         <bundle start-level="30" dependency="true">mvn:jakarta.servlet/jakarta.servlet-api/6.1.0</bundle>
-        <bundle start-level="30">mvn:org.apache.karaf.services/org.apache.karaf.services.web/4.5.0</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.services/org.apache.karaf.services.web/4.5.1</bundle>
     </feature>
 
-    <feature name="kar" description="Provide KAR (KARaf archive) support" version="4.5.0">
-        <bundle start-level="30">mvn:org.apache.karaf.kar/org.apache.karaf.kar.core/4.5.0</bundle>
+    <feature name="kar" description="Provide KAR (KARaf archive) support" version="4.5.1">
+        <bundle start-level="30">mvn:org.apache.karaf.kar/org.apache.karaf.kar.core/4.5.1</bundle>
         <conditional>
             <condition>shell</condition>
             <config name="org.apache.karaf.command.acl.kar">
@@ -1155,7 +1229,7 @@ uninstall = admin
         </conditional>
     </feature>
 
-    <feature name="webconsole" description="Base support of the Karaf WebConsole" version="4.5.0">
+    <feature name="webconsole" description="Base support of the Karaf WebConsole" version="4.5.1">
         <feature>http-whiteboard</feature>
         <feature>jaas-boot</feature>
         <config name="org.apache.karaf.webconsole">
@@ -1184,37 +1258,37 @@ realm=karaf
 # The role required to access the WebConsole
 role=admin
         </config>
-        <bundle start-level="30">mvn:org.apache.karaf.webconsole/org.apache.karaf.webconsole.console/4.5.0</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.webconsole/org.apache.karaf.webconsole.console/4.5.1</bundle>
         <bundle dependency="true" start-level="30">mvn:org.apache.felix/org.apache.felix.inventory/2.0.0</bundle>
         <bundle start-level="30">mvn:org.apache.felix/org.apache.felix.webconsole.plugins.memoryusage/1.1.0</bundle>
         <conditional>
             <condition>instance</condition>
-            <bundle start-level="30">mvn:org.apache.karaf.webconsole/org.apache.karaf.webconsole.instance/4.5.0</bundle>
+            <bundle start-level="30">mvn:org.apache.karaf.webconsole/org.apache.karaf.webconsole.instance/4.5.1</bundle>
         </conditional>
         <conditional>
             <condition>shell</condition>
-            <bundle start-level="30">mvn:org.apache.karaf.webconsole/org.apache.karaf.webconsole.gogo/4.5.0</bundle>
+            <bundle start-level="30">mvn:org.apache.karaf.webconsole/org.apache.karaf.webconsole.gogo/4.5.1</bundle>
         </conditional>
         <conditional>
             <condition>feature</condition>
-            <bundle start-level="30">mvn:org.apache.karaf.webconsole/org.apache.karaf.webconsole.features/4.5.0</bundle>
+            <bundle start-level="30">mvn:org.apache.karaf.webconsole/org.apache.karaf.webconsole.features/4.5.1</bundle>
         </conditional>
         <requirement>osgi.implementation;osgi.implementation="osgi.http";version:Version="2.0"</requirement>
     </feature>
 
-    <feature name="ssh" description="Provide a SSHd server on Karaf" version="4.5.0">
+    <feature name="ssh" description="Provide a SSHd server on Karaf" version="4.5.1">
         <feature>shell</feature>
         <feature>jaas</feature>
-        <bundle start-level="30">mvn:org.apache.sshd/sshd-osgi/2.20.1</bundle>
-        <bundle start-level="30">mvn:org.apache.sshd/sshd-scp/2.20.1</bundle>
-        <bundle start-level="30">mvn:org.apache.sshd/sshd-sftp/2.20.1</bundle>
+        <bundle start-level="30">mvn:org.apache.sshd/sshd-osgi/2.21.0</bundle>
+        <bundle start-level="30">mvn:org.apache.sshd/sshd-scp/2.21.0</bundle>
+        <bundle start-level="30">mvn:org.apache.sshd/sshd-sftp/2.21.0</bundle>
 	<bundle start-level="30">mvn:org.bouncycastle/bcutil-jdk18on/1.87</bundle>
         <bundle start-level="30">mvn:org.bouncycastle/bcprov-jdk18on/1.87</bundle>
         <bundle start-level="30">mvn:org.bouncycastle/bcpkix-jdk18on/1.87</bundle>
-        <bundle start-level="30">mvn:org.apache.karaf.shell/org.apache.karaf.shell.ssh/4.5.0</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.shell/org.apache.karaf.shell.ssh/4.5.1</bundle>
     </feature>
 
-    <feature name="management" description="Provide a JMX MBeanServer and a set of MBeans in Karaf" version="4.5.0">
+    <feature name="management" description="Provide a JMX MBeanServer and a set of MBeans in Karaf" version="4.5.1">
         <config name="jmx.acl">
 ################################################################################
 #
@@ -1563,7 +1637,7 @@ jmxmpObjectName = connector:name=jmxmp
         </config>
         <feature>jaas</feature>
         <bundle dependency="true" start-level="20">mvn:org.apache.aries/org.apache.aries.util/2.0.0</bundle>
-        <bundle start-level="30">mvn:org.apache.karaf.management/org.apache.karaf.management.server/4.5.0</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.management/org.apache.karaf.management.server/4.5.1</bundle>
         <bundle start-level="30">mvn:org.apache.aries.jmx/org.apache.aries.jmx.api/1.1.5</bundle>
         <bundle start-level="30">mvn:org.apache.aries.jmx/org.apache.aries.jmx.core/1.1.8</bundle>
         <bundle start-level="30">mvn:org.apache.aries.jmx/org.apache.aries.jmx.whiteboard/1.2.0</bundle>
@@ -1574,7 +1648,7 @@ jmxmpObjectName = connector:name=jmxmp
         </conditional>
     </feature>
 
-    <feature name="scheduler" description="Provide a scheduler service in Karaf to fire events" version="4.5.0">
+    <feature name="scheduler" description="Provide a scheduler service in Karaf to fire events" version="4.5.1">
         <config name="org.apache.karaf.scheduler.quartz">
 ################################################################################
 #
@@ -1613,10 +1687,10 @@ org.quartz.threadPool.threadPriority=5
 #============================================================================
 org.quartz.jobStore.class=org.quartz.simpl.RAMJobStore
         </config>
-        <bundle start-level="30">mvn:org.apache.karaf.scheduler/org.apache.karaf.scheduler.core/4.5.0</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.scheduler/org.apache.karaf.scheduler.core/4.5.1</bundle>
     </feature>
 
-    <feature name="eventadmin" description="OSGi Event Admin service specification for event-based communication" version="4.5.0">
+    <feature name="eventadmin" description="OSGi Event Admin service specification for event-based communication" version="4.5.1">
         <config name="org.apache.felix.eventadmin.impl.EventAdmin">
 ################################################################################
 #
@@ -1640,10 +1714,10 @@ org.quartz.jobStore.class=org.quartz.simpl.RAMJobStore
 org.apache.felix.eventadmin.AddTimestamp=true
 org.apache.felix.eventadmin.AddSubject=true
         </config>
-        <bundle start-level="5">mvn:org.apache.karaf.services/org.apache.karaf.services.eventadmin/4.5.0</bundle>
+        <bundle start-level="5">mvn:org.apache.karaf.services/org.apache.karaf.services.eventadmin/4.5.1</bundle>
         <conditional>
             <condition>shell</condition>
-            <bundle>mvn:org.apache.karaf/org.apache.karaf.event/4.5.0</bundle>
+            <bundle>mvn:org.apache.karaf/org.apache.karaf.event/4.5.1</bundle>
         </conditional>
         <conditional>
             <condition>webconsole</condition>
@@ -1651,15 +1725,15 @@ org.apache.felix.eventadmin.AddSubject=true
         </conditional>
     </feature>
 
-    <feature name="jasypt-encryption" description="Advanced encryption support for Karaf security" version="4.5.0">
+    <feature name="jasypt-encryption" description="Advanced encryption support for Karaf security" version="4.5.1">
         <feature>jaas</feature>
         <bundle dependency="true" start-level="30">mvn:commons-codec/commons-codec/${hyte.commons-codec.version}</bundle>
         <bundle dependency="true" start-level="30">mvn:org.apache.commons/commons-lang3/3.22.0</bundle>
         <bundle dependency="true" start-level="30">wrap:mvn:org.jasypt/jasypt/1.9.3</bundle>
-        <bundle start-level="30">mvn:org.apache.karaf.jaas/org.apache.karaf.jaas.jasypt/4.5.0</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.jaas/org.apache.karaf.jaas.jasypt/4.5.1</bundle>
         <conditional>
             <condition>aries-blueprint</condition>
-            <bundle start-level="30">mvn:org.apache.karaf.jaas.blueprint/org.apache.karaf.jaas.blueprint.jasypt/4.5.0</bundle>
+            <bundle start-level="30">mvn:org.apache.karaf.jaas.blueprint/org.apache.karaf.jaas.blueprint.jasypt/4.5.1</bundle>
         </conditional>
         <conditional>
             <condition>spring</condition>
@@ -1667,21 +1741,21 @@ org.apache.felix.eventadmin.AddSubject=true
         </conditional>
     </feature>
 
-    <feature name="spring-security-crypto-encryption" description="Advanced encryption support for Karaf security" version="4.5.0">
+    <feature name="spring-security-crypto-encryption" description="Advanced encryption support for Karaf security" version="4.5.1">
         <feature>jaas</feature>
         <bundle dependency="true" start-level="30">mvn:org.bouncycastle/bcprov-jdk18on/1.87</bundle>
         <bundle dependency="true" start-level="30">wrap:mvn:org.springframework.security/spring-security-crypto/5.3.3.RELEASE$Export-Package=org.springframework.security.crypto.*;version="5.3.3.RELEASE"</bundle>
-        <bundle start-level="30">mvn:org.apache.karaf.jaas/org.apache.karaf.jaas.spring-security-crypto/4.5.0</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.jaas/org.apache.karaf.jaas.spring-security-crypto/4.5.1</bundle>
     </feature>
 
-    <feature name="scr" description="Declarative Service support" version="4.5.0">
+    <feature name="scr" description="Declarative Service support" version="4.5.1">
         <bundle dependency="true" start-level="30">mvn:org.osgi/org.osgi.util.function/1.2.0</bundle>
         <bundle dependency="true" start-level="30">mvn:org.osgi/org.osgi.util.promise/1.3.0</bundle>
         <bundle dependency="true" start-level="30">mvn:org.osgi/org.osgi.service.component/1.5.1</bundle>
         <bundle start-level="30">mvn:org.apache.felix/org.apache.felix.scr/2.3.0</bundle>
         <conditional>
             <condition>management</condition>
-            <bundle start-level="30">mvn:org.apache.karaf.scr/org.apache.karaf.scr.management/4.5.0</bundle>
+            <bundle start-level="30">mvn:org.apache.karaf.scr/org.apache.karaf.scr.management/4.5.1</bundle>
         </conditional>
         <conditional>
             <condition>webconsole</condition>
@@ -1690,7 +1764,7 @@ org.apache.felix.eventadmin.AddSubject=true
         </conditional>
         <conditional>
             <condition>bundle</condition>
-            <bundle start-level="30">mvn:org.apache.karaf.scr/org.apache.karaf.scr.state/4.5.0</bundle>
+            <bundle start-level="30">mvn:org.apache.karaf.scr/org.apache.karaf.scr.state/4.5.1</bundle>
         </conditional>
         <capability>
             osgi.service;effective:=active;objectClass=org.apache.felix.scr.ScrService,
@@ -1698,7 +1772,7 @@ org.apache.felix.eventadmin.AddSubject=true
         </capability>
     </feature>
 
-    <feature name="url" description="Karaf URL handlers (mvn: and wrap: protocols)" version="4.5.0">
+    <feature name="url" description="Karaf URL handlers (mvn: and wrap: protocols)" version="4.5.1">
         <config name="org.apache.karaf.url.mvn">
 ################################################################################
 #
@@ -1818,7 +1892,7 @@ org.apache.karaf.url.mvn.socket.readTimeout = 30000
 #
 org.apache.karaf.url.mvn.connection.retryCount = 3
         </config>
-        <bundle start-level="5">mvn:org.apache.karaf.services/org.apache.karaf.services.url/4.5.0</bundle>
+        <bundle start-level="5">mvn:org.apache.karaf.services/org.apache.karaf.services.url/4.5.1</bundle>
     </feature>
 
     <feature name="pax-url-wrap" description="Wrap URL handler" version="3.0.3">
@@ -1834,7 +1908,7 @@ org.apache.karaf.url.mvn.connection.retryCount = 3
         <bundle start-level="10">mvn:org.ops4j.pax.url/pax-url-classpath/3.0.3</bundle>
     </feature>
 
-    <feature name="profile" description="Profiles support" version="4.5.0">
+    <feature name="profile" description="Profiles support" version="4.5.1">
         <config name="org.apache.karaf.profile">
 ################################################################################
 #
@@ -1857,8 +1931,8 @@ org.apache.karaf.url.mvn.connection.retryCount = 3
 
 profilesDirectory = ${karaf.home}/profiles
         </config>
-        <bundle>mvn:org.apache.karaf.profile/org.apache.karaf.profile.core/4.5.0</bundle>
-        <bundle>mvn:org.apache.karaf.tooling/org.apache.karaf.tools.utils/4.5.0</bundle>
+        <bundle>mvn:org.apache.karaf.profile/org.apache.karaf.profile.core/4.5.1</bundle>
+        <bundle>mvn:org.apache.karaf.tooling/org.apache.karaf.tools.utils/4.5.1</bundle>
         <bundle>mvn:commons-io/commons-io/2.22.0</bundle>
     </feature>
 
@@ -1891,9 +1965,9 @@ org.jolokia.authMode=jaas
         <requirement>osgi.implementation;osgi.implementation="osgi.http";version:Version="2.0"</requirement>
     </feature>
 
-    <feature name="maven" description="Commands for Maven configuration of services from pax-url-aether" version="4.5.0">
+    <feature name="maven" description="Commands for Maven configuration of services from pax-url-aether" version="4.5.1">
         <feature>shell</feature>
-        <bundle start-level="30">mvn:org.apache.karaf.maven/org.apache.karaf.maven.core/4.5.0</bundle>
+        <bundle start-level="30">mvn:org.apache.karaf.maven/org.apache.karaf.maven.core/4.5.1</bundle>
         <bundle dependency="true">mvn:org.apache.commons/commons-lang3/3.22.0</bundle>
         <config name="org.apache.karaf.command.acl.maven">
 ################################################################################
@@ -1932,9 +2006,9 @@ repository-remove = admin
         </config>
     </feature>
 
-    <feature name="audit-log" description="Security audit logging" version="4.5.0">
+    <feature name="audit-log" description="Security audit logging" version="4.5.1">
         <feature>eventadmin</feature>
-        <bundle start-level="20">mvn:org.apache.karaf.audit/org.apache.karaf.audit.core/4.5.0</bundle>
+        <bundle start-level="20">mvn:org.apache.karaf.audit/org.apache.karaf.audit.core/4.5.1</bundle>
         <config name="org.apache.karaf.audit">
 ################################################################################
 #
@@ -2002,12 +2076,12 @@ jul.layout.type = simple
         </config>
     </feature>
 
-    <feature name="documentation" description="Documentation of Karaf project in HTML" version="4.5.0">
+    <feature name="documentation" description="Documentation of Karaf project in HTML" version="4.5.1">
         <feature>pax-web-war</feature>
-        <bundle>mvn:org.apache.karaf/manual/4.5.0</bundle>
+        <bundle>mvn:org.apache.karaf/manual/4.5.1</bundle>
     </feature>
 
-    <feature name="standard" description="Wrap feature describing all features part of a standard distribution" version="4.5.0">
+    <feature name="standard" description="Wrap feature describing all features part of a standard distribution" version="4.5.1">
         <feature>pax-url-wrap</feature>
         <feature>shell</feature>
         <feature>shell-compat</feature>
@@ -2028,7 +2102,7 @@ jul.layout.type = simple
         <feature>system</feature>
     </feature>
 
-    <feature name="minimal" description="Wrap feature describing all features part of a minimal distribution" version="4.5.0">
+    <feature name="minimal" description="Wrap feature describing all features part of a minimal distribution" version="4.5.1">
         <feature>jaas</feature>
         <feature>shell</feature>
         <feature>feature</feature>

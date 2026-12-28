@@ -4,7 +4,7 @@
     <parent>
         <groupId>io.hyte.platform</groupId>
         <artifactId>build</artifactId>
-        <version>4.5.0.hyte-26521-SNAPSHOT</version>
+        <version>4.5.1.hyte-26530-SNAPSHOT</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>parent</artifactId>
@@ -18,7 +18,7 @@
         <hyte.camel.osgi.range>[4.24,4.25)</hyte.camel.osgi.range>
         <hyte.cxf.version>4.2.5</hyte.cxf.version>
         <hyte.jetty.version>12.1.16</hyte.jetty.version>
-        <hyte.karaf.version>4.5.0</hyte.karaf.version>
+        <hyte.karaf.version>4.5.1</hyte.karaf.version>
         <hyte.pax-url.version>3.0.3</hyte.pax-url.version>
         <!-- the platform's one Spring line (broker and Camel): upstream jars wrapped at install
              (hyte-spring7, hyte-spring7-jms features); never spring-web -->
@@ -90,9 +90,8 @@
         <hyte.jspecify.version>1.0.1</hyte.jspecify.version>
         <!-- jaxb-tools (org.jvnet.jaxb, formerly org.jvnet.jaxb2_commons:jaxb2-basics): the Jakarta / JAXB 4 line -->
         <hyte.jaxb-plugins.version>4.0.16</hyte.jaxb-plugins.version>
-        <!-- JAXB runtime (jaxb-runtime, jaxb-core, txw2) and the istack version of its BOM. Newer than Karaf
-             4.5.0's 4.0.9: etc/org.apache.karaf.features.xml replaces Karaf's versions in every feature, the
-             jars ship in system/. Drop the override once Karaf ships this version -->
+        <!-- the JAXB runtime (jaxb-runtime, jaxb-core, txw2) and istack versions Karaf ${hyte.karaf.version} ships in system/:
+             etc/startup.properties starts them -->
         <hyte.jaxb.version>4.0.10</hyte.jaxb.version>
         <hyte.istack.version>4.1.3</hyte.istack.version>
         <!-- how jakarta.xml.bind-api finds the JAXB runtime in OSGi. It starts before the API (etc/startup.properties):
