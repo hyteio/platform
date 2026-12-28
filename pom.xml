@@ -54,6 +54,8 @@
 	<properties>
 		<hyte.revision>${project.version}-${buildNumber}</hyte.revision>
 		<hyte.jdk.version>11</hyte.jdk.version>
+		<!-- false in the GitHub Release workflow, which pushes only after the upload to Maven Central -->
+		<hyte.release.pushChanges>true</hyte.release.pushChanges>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 		<!-- Maven Plugins -->
@@ -202,7 +204,7 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-release-plugin</artifactId>
 				<configuration>
-					<pushChanges>true</pushChanges>
+					<pushChanges>${hyte.release.pushChanges}</pushChanges>
 					<localCheckout>true</localCheckout>
 					<tagNameFormat>v@{project.version}</tagNameFormat>
 					<autoVersionSubmodules>true</autoVersionSubmodules>
