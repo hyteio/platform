@@ -7,7 +7,7 @@ HYTE Platform provides a standards-based runtime for running modular application
 ## Components ##
 
  * Java 21/17/11
- * Apache ActiveMQ (v5.18.6) for messaging and eventing
+ * Apache ActiveMQ (v5.19.13) for messaging and eventing
  * Apache Camel (v3.22.2) for integration and low-code process flows
  * Apache CXF (v3.6.4) for REST API (JAX-RS) 
  * Apache Karaf (v4.4.6) lightweight runtime
