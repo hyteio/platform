@@ -852,9 +852,9 @@
       </exclusions>
     </dependency>
     <dependency>
-      <groupId>io.hyte.platform</groupId>
-      <artifactId>hyte-activemq-osgi</artifactId>
-      <version>${project.version}</version>
+      <groupId>org.apache.activemq</groupId>
+      <artifactId>activemq-osgi</artifactId>
+      <version>${hyte.activemq.version}</version>
       <exclusions>
         <exclusion>
           <groupId>*</groupId>

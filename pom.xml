@@ -339,7 +339,6 @@
                             <excludeArtifacts>
                                 <excludeArtifact>bundles</excludeArtifact>
                                 <excludeArtifact>camel-bundles</excludeArtifact>
-                                <excludeArtifact>hyte-activemq-osgi</excludeArtifact>
                                 <excludeArtifact>hyte-camel-api</excludeArtifact>
                                 <excludeArtifact>hyte-camel-base</excludeArtifact>
                                 <excludeArtifact>hyte-camel-base-engine</excludeArtifact>
