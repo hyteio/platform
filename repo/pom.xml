@@ -4,7 +4,7 @@
   <parent>
     <groupId>io.hyte.platform</groupId>
     <artifactId>parent</artifactId>
-    <version>4.5.0.hyte-26521-SNAPSHOT</version>
+    <version>4.5.1.hyte-26530-SNAPSHOT</version>
     <relativePath>../parent/pom.xml</relativePath>
   </parent>
   <artifactId>repo</artifactId>
@@ -149,51 +149,6 @@
       </exclusions>
     </dependency>
     <!-- End Jakarta API set -->
-    <!-- JAXB runtime, shipped in system/ in place of Karaf's version (see hyte.jaxb.version in the parent) -->
-    <dependency>
-      <groupId>org.glassfish.jaxb</groupId>
-      <artifactId>jaxb-runtime</artifactId>
-      <version>${hyte.jaxb.version}</version>
-      <exclusions>
-        <exclusion>
-          <groupId>*</groupId>
-          <artifactId>*</artifactId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-    <dependency>
-      <groupId>org.glassfish.jaxb</groupId>
-      <artifactId>jaxb-core</artifactId>
-      <version>${hyte.jaxb.version}</version>
-      <exclusions>
-        <exclusion>
-          <groupId>*</groupId>
-          <artifactId>*</artifactId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-    <dependency>
-      <groupId>org.glassfish.jaxb</groupId>
-      <artifactId>txw2</artifactId>
-      <version>${hyte.jaxb.version}</version>
-      <exclusions>
-        <exclusion>
-          <groupId>*</groupId>
-          <artifactId>*</artifactId>
-        </exclusion>
-      </exclusions>
-    </dependency>
-    <dependency>
-      <groupId>com.sun.istack</groupId>
-      <artifactId>istack-commons-runtime</artifactId>
-      <version>${hyte.istack.version}</version>
-      <exclusions>
-        <exclusion>
-          <groupId>*</groupId>
-          <artifactId>*</artifactId>
-        </exclusion>
-      </exclusions>
-    </dependency>
     <!-- lets JAXBContext.newInstance find the JAXB runtime in OSGi (started by etc/startup.properties) -->
     <dependency>
       <groupId>org.glassfish.hk2</groupId>
@@ -1439,13 +1394,13 @@
               <copyPom>true</copyPom>
               <excludeTransitive>true</excludeTransitive>
               <!-- Nothing that ships in system/ is copied here as well:
-                   - org.ops4j, org.ow2.asm and JAXB (with its API, istack and the hk2 locator) go to system/
-                     (copy.system below);
-                   - jakarta.activation-api is in Karaf's system/ at the pinned hyte.jakarta.* version.
-                     If the pin moves away from Karaf's version, the offline boot in HYTEDistroGateIT
+                   - org.ops4j, org.ow2.asm and the hk2 locator go to system/ (copy.system below);
+                   - jakarta.activation-api and jakarta.xml.bind-api are in Karaf's system/ at the pinned
+                     hyte.jakarta.* versions.
+                     If a pin moves away from Karaf's version, the offline boot in HYTEDistroGateIT
                      fails; then drop the exclusion. -->
-              <excludeArtifactIds>apache-karaf,jakarta.activation-api</excludeArtifactIds>
-              <excludeGroupIds>org.ops4j,org.ow2.asm,org.glassfish.jaxb,org.glassfish.hk2,com.sun.istack,jakarta.xml.bind</excludeGroupIds>
+              <excludeArtifactIds>apache-karaf,jakarta.activation-api,jakarta.xml.bind-api</excludeArtifactIds>
+              <excludeGroupIds>org.ops4j,org.ow2.asm,org.glassfish.hk2</excludeGroupIds>
               <outputDirectory>${project.build.directory}/local-repo</outputDirectory>
               <overWriteReleases>false</overWriteReleases>
               <overWriteSnapshots>true</overWriteSnapshots>
@@ -1461,7 +1416,7 @@
             <configuration>
               <copyPom>true</copyPom>
               <excludeTransitive>true</excludeTransitive>
-              <includeGroupIds>org.ops4j,org.ow2.asm,org.glassfish.jaxb,org.glassfish.hk2,com.sun.istack,jakarta.xml.bind</includeGroupIds>
+              <includeGroupIds>org.ops4j,org.ow2.asm,org.glassfish.hk2</includeGroupIds>
               <outputDirectory>${project.build.directory}/hyte-system</outputDirectory>
               <overWriteReleases>false</overWriteReleases>
               <overWriteSnapshots>true</overWriteSnapshots>
