@@ -10,6 +10,11 @@ set -euo pipefail
 
 fail() { echo "::error::$*" >&2; exit 1; }
 
+if [[ ! -d bundles ]]; then
+    echo "this line has no bundles/ modules"
+    exit 0
+fi
+
 # a module's own artifactId: the first <artifactId> outside <parent>
 modules=$(find bundles -name pom.xml -not -path '*/target/*' -print0 \
     | xargs -0 perl -0ne 's/<parent>.*?<\/parent>//s; print "$1\n" if /<artifactId>([^<]+)<\/artifactId>/' \

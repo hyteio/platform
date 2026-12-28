@@ -1,5 +1,6 @@
-# Release from any branch (main, maintenance lines such as v4.4.x, topic branches such as
-# hp-jakarta-karaf-4.5) with the maven-release-plugin.
+# Release from any branch (main, maintenance lines such as v4.4.14-lts, topic branches such as
+# hp-jakarta-karaf-4.5) with the maven-release-plugin. Always run the workflow itself from main:
+# it brings its own scripts and picks the JDKs for the line (.github/scripts/release-jdk.sh).
 #
 # - dry run (the default): release:prepare -DdryRun on the branch with the release profile
 #   (javadoc, sources); nothing is committed, tagged, pushed, signed or deployed.
@@ -59,15 +60,30 @@ jobs:
       release-version: ${{ steps.check.outputs.release-version }}
       development-version: ${{ steps.check.outputs.development-version }}
       tag: ${{ steps.check.outputs.tag }}
+      build-jdk: ${{ steps.jdk.outputs.build-jdk }}
+      it-vendors: ${{ steps.jdk.outputs.it-vendors }}
+      it-jdks: ${{ steps.jdk.outputs.it-jdks }}
+      it-maven-on-test-jdk: ${{ steps.jdk.outputs.it-maven-on-test-jdk }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/heads/${{ inputs.branch }}
 
+      # the scripts that belong to this workflow: the maintenance lines have none of their own
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          sparse-checkout: .github/scripts
+          path: release-tools
+
+      - name: JDKs for this line
+        id: jdk
+        run: release-tools/.github/scripts/release-jdk.sh
+
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: ${{ steps.jdk.outputs.build-jdk }}
           # stop if Temurin's signature on the download is missing or wrong (the default only warns)
           verify-signature: true
 
@@ -84,10 +100,19 @@ jobs:
           BRANCH: ${{ inputs.branch }}
           RELEASE_VERSION: ${{ inputs.release-version }}
           DEVELOPMENT_VERSION: ${{ inputs.development-version }}
-        run: .github/scripts/release-versions.sh
+        run: release-tools/.github/scripts/release-versions.sh
 
       - name: The bundles/ re-packs are excluded from publishing
-        run: .github/scripts/release-unpublished.sh
+        run: release-tools/.github/scripts/release-unpublished.sh
+
+      # without it release:prepare pushes the commits and tag before anything is uploaded
+      - name: The release plugin can leave the push to this workflow
+        if: ${{ !inputs.dry-run }}
+        run: |
+          if ! grep -q '<pushChanges>${hyte.release.pushChanges}</pushChanges>' pom.xml; then
+            echo "::error::pom.xml of ${{ inputs.branch }} does not take pushChanges from hyte.release.pushChanges"
+            exit 1
+          fi
 
   # the release credentials and prerequisites, checked in a minute before anything is built
   preflight:
@@ -99,7 +124,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.validate.outputs.sha }}
+          ref: ${{ github.workflow_sha }}
           sparse-checkout: .github/scripts
 
       - name: Release credentials and prerequisites
@@ -121,6 +146,10 @@ jobs:
       ref: ${{ needs.validate.outputs.sha }}
       unit-tests: true
       integration-tests: true
+      build-jdk: ${{ needs.validate.outputs.build-jdk }}
+      jdk-vendors: ${{ needs.validate.outputs.it-vendors }}
+      jdk-versions: ${{ needs.validate.outputs.it-jdks }}
+      it-maven-on-test-jdk: ${{ needs.validate.outputs.it-maven-on-test-jdk == 'true' }}
 
   dry-run:
     needs: [validate, preflight, test]
@@ -139,7 +168,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: ${{ needs.validate.outputs.build-jdk }}
           # stop if Temurin's signature on the download is missing or wrong (the default only warns)
           verify-signature: true
 
@@ -199,7 +228,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: ${{ needs.validate.outputs.build-jdk }}
           # stop if Temurin's signature on the download is missing or wrong (the default only warns)
           verify-signature: true
           server-id: ossrh-central
