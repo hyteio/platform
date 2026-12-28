@@ -1,4 +1,4 @@
-# Reusable: build once on the build JDK (Temurin 25), then run the distribution integration tests
+# Reusable: build once on the build JDK (Temurin 25 by default), then run the distribution integration tests
 # on a matrix of OS x JDK vendor x JDK version. Every IT cell tests the SAME build: the build job
 # hands the installed io.hyte.platform artifacts to the cells, which only re-assemble hyte-mq and
 # boot the distributions on the JDK under test (hyte.it.java.home); Maven stays on the build JDK.
@@ -38,17 +38,25 @@ on:
         description: Runner labels, comma-separated
         type: string
         default: ubuntu-latest
+      build-jdk:
+        description: Temurin version Maven runs on
+        type: string
+        default: '25'
+      it-maven-on-test-jdk:
+        description: Run Maven on the JDK under test in the IT cells (the 4.4 lines)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 env:
-  BUILD_JDK: '25'
+  BUILD_JDK: ${{ inputs.build-jdk }}
   MAVEN_ARGS: -B -ntp -e
 
 jobs:
   build:
-    name: Build (Temurin 25)
+    name: Build (Temurin ${{ inputs.build-jdk }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
@@ -184,11 +192,11 @@ jobs:
           # stop if the signature on the download is missing or wrong; setup-java can only check these two
           verify-signature: ${{ matrix.vendor == 'temurin' || matrix.vendor == 'microsoft' }}
 
-      - name: Build JDK (Temurin 25)
+      - name: JDK for Maven (Temurin)
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: ${{ env.BUILD_JDK }}
+          java-version: ${{ inputs.it-maven-on-test-jdk && matrix.version || env.BUILD_JDK }}
           # stop if Temurin's signature on the download is missing or wrong (the default only warns)
           verify-signature: true
 
