@@ -1,18 +1,24 @@
 @echo off
 
-rem Get Current DateTime stamp
-for /f "skip=1" %%x in ('wmic os get localdatetime') do if not defined NOW set NOW=%%x
-SET KARAF_STARTDATE=%NOW:~0,14%
+rem Get Current DateTime stamp (wmic is no longer installed on current Windows releases)
+for /f %%x in ('powershell -NoProfile -NonInteractive -Command "Get-Date -Format yyyyMMddHHmmss"') do SET KARAF_STARTDATE=%%x
 
 rem
 rem handle specific scripts; the SCRIPT_NAME is exactly the name of the Karaf
 rem script; for example karaf.bat, start.bat, stop.bat, admin.bat, client.bat, ...
+rem The Karaf scripts set KARAF_SCRIPT with its quotes ("client.bat"): strip them first.
 rem
-rem if "%KARAF_SCRIPT%" == "SCRIPT_NAME" (
+rem if "%HYTE_KARAF_SCRIPT%" == "SCRIPT_NAME" (
 rem   Actions go here...
 rem )
 
-IF "%KARAF_SCRIPT%" == "client.bat" OR "%KARAF_SCRIPT%" == "status.bat" OR "%KARAF_SCRIPT%" == "stop.bat" (
+SET HYTE_KARAF_SCRIPT=%KARAF_SCRIPT:"=%
+SET HYTE_TOOL_SCRIPT=
+IF /I "%HYTE_KARAF_SCRIPT%" == "client.bat" SET HYTE_TOOL_SCRIPT=true
+IF /I "%HYTE_KARAF_SCRIPT%" == "status.bat" SET HYTE_TOOL_SCRIPT=true
+IF /I "%HYTE_KARAF_SCRIPT%" == "stop.bat" SET HYTE_TOOL_SCRIPT=true
+
+IF "%HYTE_TOOL_SCRIPT%" == "true" (
     set JAVA_MIN_MEM=16M
     set JAVA_MAX_MEM=128M
 ) ELSE (
