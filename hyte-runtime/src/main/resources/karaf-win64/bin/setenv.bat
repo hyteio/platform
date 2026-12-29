@@ -42,7 +42,8 @@ set JAVA_NET_OPTS=-Dnetworkaddress.cache.ttl=60 -Dsun.net.client.defaultConnectT
 rem END HYTE
 
 set LOG4SHELL_OPTS=-Dlog4j2.formatMsgNoLookups=true -Djdk.util.zip.disableZip64ExtraFieldValidation=true
-set EXTRA_JAVA_OPTS=%JAVA_G1_GC_OPTS% %JAVA_GC_LOG_OPTS% %JAVA_SP_LOG_OPTS% %JAVA_HEAPDUMP_OPTS% %JAVA_NET_OPTS% %LOG4SHELL_OPTS%
+rem Karaf's scripts do not read JAVA_MIN_MEM or JAVA_MAX_MEM: pass the heap flags in EXTRA_JAVA_OPTS
+set EXTRA_JAVA_OPTS=-Xms%JAVA_MIN_MEM% -Xmx%JAVA_MAX_MEM% %JAVA_G1_GC_OPTS% %JAVA_GC_LOG_OPTS% %JAVA_SP_LOG_OPTS% %JAVA_HEAPDUMP_OPTS% %JAVA_NET_OPTS% %LOG4SHELL_OPTS%
 rem SET KARAF_HOME
 rem SET KARAF_DATA
 rem SET KARAF_BASE
