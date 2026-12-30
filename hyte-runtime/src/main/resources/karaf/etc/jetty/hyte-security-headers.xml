@@ -16,7 +16,7 @@
   Set elsewhere, not here:
     - Server, X-Powered-By, Date: jetty.httpConfig.* in etc/org.ops4j.pax.web.cfg (jetty-http-config.xml)
     - Strict-Transport-Security: jetty.ssl.stsMaxAgeSeconds (jetty-ssl.xml), on HTTPS responses only
-    - Cache-Control: no-store: the HYTE REST bus, on its own context path (io.hyte.platform.rest.bus
+    - Cache-Control: no-store: the HYTE CXF bus, on its own context path (io.hyte.cxf.bus
       response.cache.control), so static web application content stays cacheable
   Deliberately not sent: X-XSS-Protection (deprecated; can introduce XSS), Cross-Origin-Embedder-Policy
   (breaks cross-origin embeds; applications needing cross-origin isolation set it), Expect-CT and

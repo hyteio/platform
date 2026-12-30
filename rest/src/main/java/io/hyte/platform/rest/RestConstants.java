@@ -15,8 +15,8 @@ public final class RestConstants {
     /** Factory PID: one JAX-RS endpoint per configuration. */
     public static final String ENDPOINT_PID = "io.hyte.platform.rest.endpoint";
 
-    /** PID of the platform CXF bus and its servlet. */
-    public static final String BUS_PID = "io.hyte.platform.rest.bus";
+    /** PID of the platform CXF bus and its servlet. Not specific to REST: any CXF service can publish on the bus. */
+    public static final String BUS_PID = "io.hyte.cxf.bus";
 
     /** PID of the platform JAAS authentication filter provider. */
     public static final String JAAS_PROVIDER_PID = "io.hyte.platform.rest.provider.jaas";
