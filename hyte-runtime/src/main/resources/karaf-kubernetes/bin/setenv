@@ -3,6 +3,19 @@
 # Sourced by the Karaf scripts with /bin/sh (dash on Ubuntu-based images): POSIX tests only.
 # Karaf's scripts do not read JAVA_MIN_MEM or JAVA_MAX_MEM, so heap flags go in EXTRA_JAVA_OPTS.
 
+# Options set in EXTRA_JAVA_OPTS before startup are kept and added last, so they win over the defaults below.
+# bin/start loads this file and then runs bin/karaf, which loads it again: save them only the first time.
+if [ -z "${HYTE_SETENV_LOADED}" ] ; then
+    export HYTE_SETENV_LOADED=true
+    export HYTE_USER_JAVA_OPTS="${EXTRA_JAVA_OPTS}"
+fi
+
+# They are for the server only: in the tools, a debug port or an agent would clash with the running server.
+case "${KARAF_SCRIPT}" in
+    client|status|stop|shell|instance) HYTE_SERVER_JAVA_OPTS= ;;
+    *) HYTE_SERVER_JAVA_OPTS="${HYTE_USER_JAVA_OPTS}" ;;
+esac
+
 export KARAF_STARTDATE=`date +"%Y%m%d%H%M%S"`
 
 if [ "${KARAF_SCRIPT}" = "client" ] || [ "${KARAF_SCRIPT}" = "status" ] || [ "${KARAF_SCRIPT}" = "stop" ] ; then
@@ -26,7 +39,7 @@ export LOG4SHELL_OPTS="-Dlog4j2.formatMsgNoLookups=true -Djdk.util.zip.disableZi
 # export JAVA_HOME # Location of Java installation
 # export JAVA_OPTS # Generic JVM options, for instance, where you can pass the memory configuration
 # export JAVA_NON_DEBUG_OPTS # Additional non-debug JVM options
-export EXTRA_JAVA_OPTS="$JAVA_MIN_MEM $JAVA_MAX_MEM $JAVA_KUBERNETES_OPTS $JAVA_G1_GC_OPTS $JAVA_GC_LOG_OPTS $JAVA_SP_LOG_OPTS $JAVA_HEAPDUMP_OPTS $JAVA_NET_OPTS $LOG4SHELL_OPTS"
+export EXTRA_JAVA_OPTS="$JAVA_MIN_MEM $JAVA_MAX_MEM $JAVA_KUBERNETES_OPTS $JAVA_G1_GC_OPTS $JAVA_GC_LOG_OPTS $JAVA_SP_LOG_OPTS $JAVA_HEAPDUMP_OPTS $JAVA_NET_OPTS $LOG4SHELL_OPTS $HYTE_SERVER_JAVA_OPTS"
 # export KARAF_HOME # Karaf home folder
 # export KARAF_DATA # Karaf data folder
 # export KARAF_BASE # Karaf base folder
