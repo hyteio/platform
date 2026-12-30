@@ -22,6 +22,10 @@ import org.osgi.service.metatype.annotations.ObjectClassDefinition;
 /**
  * Publishes CXF's {@link JAASAuthenticationFilter} (HTTP Basic against a JAAS realm) as a provider
  * service with {@code hyte.rest.provider=jaas}. Endpoints opt in through their providers.target.
+ *
+ * <p>The same login is also published as {@code hyte.rest.provider=jaas-optional}
+ * ({@link OptionalJaasAuthenticationFilter}), for services that decide themselves which operations
+ * need an authenticated user. An endpoint selects one of the two.
  */
 @Component(configurationPid = RestConstants.JAAS_PROVIDER_PID, service = {}, immediate = true)
 @Designate(ocd = JaasAuthenticationProvider.Config.class)
@@ -47,24 +51,33 @@ public class JaasAuthenticationProvider {
     }
 
     private ServiceRegistration<ContainerRequestFilter> registration;
+    private ServiceRegistration<ContainerRequestFilter> optionalRegistration;
 
     @Activate
     void activate(BundleContext context, Config config) {
-        JAASAuthenticationFilter filter = new JAASAuthenticationFilter();
+        registration = register(context, config, new JAASAuthenticationFilter(), "jaas");
+        optionalRegistration = register(context, config, new OptionalJaasAuthenticationFilter(), "jaas-optional");
+    }
+
+    private static ServiceRegistration<ContainerRequestFilter> register(BundleContext context, Config config,
+            JAASAuthenticationFilter filter, String provider) {
         filter.setContextName(config.contextName());
         filter.setRealmName(config.realmName());
         filter.setRoleClassifier(config.roleClassifier());
         filter.setRoleClassifierType(config.roleClassifierType());
         Dictionary<String, Object> props = new Hashtable<>();
-        props.put(RestConstants.PROVIDER, "jaas");
+        props.put(RestConstants.PROVIDER, provider);
         props.put(Constants.SERVICE_RANKING, config.service_ranking());
-        registration = context.registerService(ContainerRequestFilter.class, filter, props);
+        return context.registerService(ContainerRequestFilter.class, filter, props);
     }
 
     @Deactivate
     void deactivate() {
         if (registration != null) {
             registration.unregister();
+        }
+        if (optionalRegistration != null) {
+            optionalRegistration.unregister();
         }
     }
 }
