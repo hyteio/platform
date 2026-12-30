@@ -65,9 +65,21 @@ public class RestBus {
 
         @AttributeDefinition(description = "Cache-Control sent on every response of the bus unless the endpoint sets its own; empty sends none")
         String response_cache_control() default "no-store";
+
+        @AttributeDefinition(description = "Hide the service list page at the context path")
+        boolean service_list_hidden() default false;
+
+        @AttributeDefinition(description = "Require a login (HTTP Basic) for the service list page")
+        boolean service_list_authenticate() default true;
+
+        @AttributeDefinition(description = "JAAS realm of the service list page login")
+        String service_list_realm() default "karaf";
     }
 
     private static final Logger LOG = LoggerFactory.getLogger(RestBus.class);
+
+    /** Whiteboard service property prefix of servlet init parameters. */
+    private static final String INIT_PREFIX = "servlet.init.";
 
     private CxfExtensionTracker extensions;
     private ExtensionManagerBus bus;
@@ -124,6 +136,7 @@ public class RestBus {
         servletProps.put("osgi.http.whiteboard.servlet.pattern", contextPath + "/*");
         servletProps.put("osgi.http.whiteboard.servlet.name", "hyte-rest-" + config.bus_id());
         servletProps.put("osgi.http.whiteboard.servlet.asyncSupported", Boolean.TRUE);
+        serviceListParameters(config, servletProps);
         servletRegistration = context.registerService(Servlet.class, servlet, servletProps);
         servletGuard = new WhiteboardServletGuard(context, servletRegistration, servletProps,
                 "HYTE REST bus '" + config.bus_id() + "' servlet at " + contextPath + "/*");
@@ -160,6 +173,13 @@ public class RestBus {
                 // bundle stopping
             }
         }
+    }
+
+    /** The service list settings are init parameters of the CXF servlet; without them the page is open. */
+    static void serviceListParameters(Config config, Dictionary<String, Object> servletProps) {
+        servletProps.put(INIT_PREFIX + "hide-service-list-page", Boolean.toString(config.service_list_hidden()));
+        servletProps.put(INIT_PREFIX + "service-list-page-authenticate", Boolean.toString(config.service_list_authenticate()));
+        servletProps.put(INIT_PREFIX + "service-list-page-authenticate-realm", config.service_list_realm());
     }
 
     static String normalize(String path) {
