@@ -31,7 +31,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The platform CXF bus: one bus for every HYTE JAX-RS endpoint, with JMX instrumentation and
+ * The platform CXF bus: one bus for every HYTE JAX-RS endpoint (its configuration is not specific to
+ * REST, since other CXF services can publish on it too), with JMX instrumentation and
  * switchable message logging, served by a CXF servlet registered through the Jakarta Servlet
  * Whiteboard at {@code context.path}. The bus is published as an {@link Bus} service carrying
  * {@value RestConstants#BUS}; endpoints bind to it. A configuration change rebuilds the bus and,
@@ -42,7 +43,7 @@ import org.slf4j.LoggerFactory;
 @Designate(ocd = RestBus.Config.class)
 public class RestBus {
 
-    @ObjectClassDefinition(name = "HYTE REST bus", description = "Platform CXF bus and servlet for HYTE JAX-RS endpoints")
+    @ObjectClassDefinition(name = "HYTE CXF bus", description = "Platform CXF bus and servlet for HYTE web services")
     public @interface Config {
 
         @AttributeDefinition(description = "Bus id; endpoints select it with bus.target=(hyte.rest.bus=<id>)")
@@ -93,7 +94,7 @@ public class RestBus {
             start(context, config);
         } catch (RuntimeException | LinkageError e) {
             // SCR records the failure on the component but does not reliably log it; operators need it in the log
-            LOG.error("HYTE REST bus '{}' failed to start", config.bus_id(), e);
+            LOG.error("HYTE CXF bus '{}' failed to start", config.bus_id(), e);
             deactivate();
             throw e;
         }
@@ -139,14 +140,14 @@ public class RestBus {
         serviceListParameters(config, servletProps);
         servletRegistration = context.registerService(Servlet.class, servlet, servletProps);
         servletGuard = new WhiteboardServletGuard(context, servletRegistration, servletProps,
-                "HYTE REST bus '" + config.bus_id() + "' servlet at " + contextPath + "/*");
+                "HYTE CXF bus '" + config.bus_id() + "' servlet at " + contextPath + "/*");
         servletGuard.open();
 
         Dictionary<String, Object> busProps = new Hashtable<>();
         busProps.put(RestConstants.BUS, config.bus_id());
         busProps.put("hyte.rest.context.path", contextPath);
         busRegistration = context.registerService(Bus.class, bus, busProps);
-        LOG.info("HYTE REST bus '{}' serving {}/* (jmx={}, logging={})", config.bus_id(), contextPath,
+        LOG.info("HYTE CXF bus '{}' serving {}/* (jmx={}, logging={})", config.bus_id(), contextPath,
                 config.jmx_enabled(), config.logging_enabled());
     }
 
