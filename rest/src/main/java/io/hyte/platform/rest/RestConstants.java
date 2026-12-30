@@ -27,7 +27,7 @@ public final class RestConstants {
     /** Resource service property naming the endpoint the resource belongs to, e.g. {@code search}. */
     public static final String ENDPOINT = "hyte.rest.endpoint";
 
-    /** Provider service property naming the provider, e.g. {@code jackson}, {@code jaas}, {@code cors}. */
+    /** Provider service property naming the provider, e.g. {@code jackson}, {@code jaas}, {@code jaas-optional}, {@code cors}. */
     public static final String PROVIDER = "hyte.rest.provider";
 
     /** Service property identifying the CXF bus an endpoint publishes on. */
