@@ -177,9 +177,9 @@ abstract class DistroTestSupport {
     }
 
     /**
-     * Appends JVM options for the CONTAINER JVM only. bin/setenv overwrites an environment value, so
-     * the options go into it; but bin/client sources it too, so they are guarded to bin/karaf (a
-     * client JVM would otherwise start its own JFR recording onto the container's file).
+     * Appends JVM options for the CONTAINER JVM only. They go into bin/setenv, which bin/client
+     * sources too, so they are guarded to bin/karaf (a client JVM would otherwise start its own JFR
+     * recording onto the container's file).
      */
     protected void appendJavaOpts(String options) throws IOException {
         if (WINDOWS) {
