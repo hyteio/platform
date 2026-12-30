@@ -18,6 +18,17 @@ IF /I "%HYTE_KARAF_SCRIPT%" == "client.bat" SET HYTE_TOOL_SCRIPT=true
 IF /I "%HYTE_KARAF_SCRIPT%" == "status.bat" SET HYTE_TOOL_SCRIPT=true
 IF /I "%HYTE_KARAF_SCRIPT%" == "stop.bat" SET HYTE_TOOL_SCRIPT=true
 
+rem Options set in EXTRA_JAVA_OPTS before startup are kept and added last, so they win over the defaults below.
+rem start.bat calls this file and then runs karaf.bat, which calls it again: save them only the first time.
+if not defined HYTE_SETENV_LOADED set HYTE_USER_JAVA_OPTS=%EXTRA_JAVA_OPTS%
+set HYTE_SETENV_LOADED=true
+
+rem They are for the server only: in the tools, a debug port or an agent would clash with the running server.
+set HYTE_SERVER_JAVA_OPTS=%HYTE_USER_JAVA_OPTS%
+IF "%HYTE_TOOL_SCRIPT%" == "true" SET HYTE_SERVER_JAVA_OPTS=
+IF /I "%HYTE_KARAF_SCRIPT%" == "shell.bat" SET HYTE_SERVER_JAVA_OPTS=
+IF /I "%HYTE_KARAF_SCRIPT%" == "instance.bat" SET HYTE_SERVER_JAVA_OPTS=
+
 IF "%HYTE_TOOL_SCRIPT%" == "true" (
     set JAVA_MIN_MEM=16M
     set JAVA_MAX_MEM=128M
@@ -43,7 +54,7 @@ rem END HYTE
 
 set LOG4SHELL_OPTS=-Dlog4j2.formatMsgNoLookups=true -Djdk.util.zip.disableZip64ExtraFieldValidation=true
 rem Karaf's scripts do not read JAVA_MIN_MEM or JAVA_MAX_MEM: pass the heap flags in EXTRA_JAVA_OPTS
-set EXTRA_JAVA_OPTS=-Xms%JAVA_MIN_MEM% -Xmx%JAVA_MAX_MEM% %JAVA_G1_GC_OPTS% %JAVA_GC_LOG_OPTS% %JAVA_SP_LOG_OPTS% %JAVA_HEAPDUMP_OPTS% %JAVA_NET_OPTS% %LOG4SHELL_OPTS%
+set EXTRA_JAVA_OPTS=-Xms%JAVA_MIN_MEM% -Xmx%JAVA_MAX_MEM% %JAVA_G1_GC_OPTS% %JAVA_GC_LOG_OPTS% %JAVA_SP_LOG_OPTS% %JAVA_HEAPDUMP_OPTS% %JAVA_NET_OPTS% %LOG4SHELL_OPTS% %HYTE_SERVER_JAVA_OPTS%
 rem SET KARAF_HOME
 rem SET KARAF_DATA
 rem SET KARAF_BASE
