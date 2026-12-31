@@ -115,7 +115,8 @@
 		<feature version="${project.version}">hyte-jakarta-api</feature>
 		<feature version="${hyte.spring7.version}">hyte-spring7</feature>
 		<bundle>mvn:org.apache.commons/commons-pool2/${hyte.commons-pool2.version}</bundle>
-		<bundle>mvn:org.apache.activemq/activemq-osgi/${hyte.activemq.version}</bundle>
+		<!-- upstream activemq-osgi with its version in the manifest (bundles/activemq-osgi) -->
+		<bundle>mvn:io.hyte.platform/hyte-activemq-osgi/${project.version}</bundle>
 		<capability>activemq-client;provider:=hyte</capability>
 	</feature>
 

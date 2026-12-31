@@ -230,16 +230,22 @@ abstract class DistroTestSupport {
         writeBrokerConfig(brokerName, transportConnectors, "");
     }
 
-    /** @param brokerAttributes extra {@code <broker>} attributes, e.g. {@code virtualThreadTaskRunner="true"} */
+    /**
+     * @param brokerAttributes extra {@code <broker>} attributes, e.g. {@code virtualThreadTaskRunner="true"}.
+     *        The broker has no MBeans unless they include {@code useJmx="true"}; it then registers them
+     *        in Karaf's MBean server, without a connector of its own.
+     */
     protected void writeBrokerConfig(String brokerName, String transportConnectors, String brokerAttributes)
             throws IOException {
+        boolean jmx = brokerAttributes.contains("useJmx=\"true\"");
         String brokerXml = String.join("\n",
                 "<beans xmlns=\"http://www.springframework.org/schema/beans\"",
                 "       xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"",
                 "       xsi:schemaLocation=\"http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd",
                 "       http://activemq.apache.org/schema/core http://activemq.apache.org/schema/core/activemq-core.xsd\">",
                 "    <broker xmlns=\"http://activemq.apache.org/schema/core\" brokerName=\"" + brokerName
-                        + "\" persistent=\"false\" useJmx=\"false\" " + brokerAttributes + ">",
+                        + "\" persistent=\"false\" " + (jmx ? "" : "useJmx=\"false\" ") + brokerAttributes + ">",
+                jmx ? "        <managementContext><managementContext createConnector=\"false\"/></managementContext>" : "",
                 "        <transportConnectors>",
                 transportConnectors,
                 "        </transportConnectors>",
@@ -1166,6 +1172,25 @@ abstract class DistroTestSupport {
             Thread.sleep(2000);
         }
         throw new AssertionError("karaf JMX FeaturesMBean never became reachable at " + serviceUrl, last);
+    }
+
+    /** Asserts that the broker MBean reports a version (Implementation-Version of the activemq-osgi bundle). */
+    protected void assertBrokerVersion(int rmiRegistryPort, int rmiServerPort) throws Exception {
+        javax.management.remote.JMXServiceURL serviceUrl = new javax.management.remote.JMXServiceURL("service:jmx:rmi://127.0.0.1:" + rmiServerPort
+                + "/jndi/rmi://127.0.0.1:" + rmiRegistryPort + "/karaf-root");
+        Map<String, Object> env = Map.of(javax.management.remote.JMXConnector.CREDENTIALS, new String[] {"admin", "admin"});
+        try (javax.management.remote.JMXConnector connector = javax.management.remote.JMXConnectorFactory.connect(serviceUrl, env)) {
+            javax.management.MBeanServerConnection connection = connector.getMBeanServerConnection();
+            Set<javax.management.ObjectName> brokers = connection.queryNames(
+                    new javax.management.ObjectName("org.apache.activemq:type=Broker,brokerName=*"), null);
+            if (brokers.size() != 1) {
+                throw new AssertionError("expected one broker MBean: " + brokers);
+            }
+            Object version = connection.getAttribute(brokers.iterator().next(), "BrokerVersion");
+            if (version == null || !version.toString().matches("\\d+\\.\\d+\\..*")) {
+                throw new AssertionError("the broker MBean reports BrokerVersion=" + version);
+            }
+        }
     }
 
     protected static void deleteRecursively(Path path) throws IOException {
