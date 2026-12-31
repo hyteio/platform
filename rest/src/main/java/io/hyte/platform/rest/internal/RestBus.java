@@ -75,6 +75,12 @@ public class RestBus {
 
         @AttributeDefinition(description = "JAAS realm of the service list page login")
         String service_list_realm() default "karaf";
+
+        @AttributeDefinition(description = "Title of the service list page")
+        String service_list_title() default "HYTE - Service list";
+
+        @AttributeDefinition(description = "Stylesheet of the service list page, as a path from the web root, e.g. branding/services.css; empty for the HYTE one")
+        String service_list_stylesheet() default "";
     }
 
     private static final Logger LOG = LoggerFactory.getLogger(RestBus.class);
@@ -131,7 +137,8 @@ public class RestBus {
             Thread.currentThread().setContextClassLoader(previous);
         }
 
-        BusServlet servlet = new BusServlet(bus, config.response_cache_control());
+        BusServlet servlet = new BusServlet(bus, config.response_cache_control(),
+                !config.service_list_hidden() && config.service_list_stylesheet().isBlank());
         String contextPath = normalize(config.context_path());
         Dictionary<String, Object> servletProps = new Hashtable<>();
         servletProps.put("osgi.http.whiteboard.servlet.pattern", contextPath + "/*");
@@ -181,6 +188,12 @@ public class RestBus {
         servletProps.put(INIT_PREFIX + "hide-service-list-page", Boolean.toString(config.service_list_hidden()));
         servletProps.put(INIT_PREFIX + "service-list-page-authenticate", Boolean.toString(config.service_list_authenticate()));
         servletProps.put(INIT_PREFIX + "service-list-page-authenticate-realm", config.service_list_realm());
+        servletProps.put(INIT_PREFIX + "service-list-title", config.service_list_title());
+        String stylesheet = config.service_list_stylesheet().trim();
+        if (!stylesheet.isEmpty()) {
+            // CXF puts a slash in front of it
+            servletProps.put(INIT_PREFIX + "service-list-stylesheet", stylesheet.startsWith("/") ? stylesheet.substring(1) : stylesheet);
+        }
     }
 
     static String normalize(String path) {
