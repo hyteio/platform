@@ -1,0 +1,86 @@
+/*
+ * Licensed under the Apache License, Version 2.0.
+ *
+ * Service list page of the HYTE CXF bus. CXF writes the page: a .heading and a table for the SOAP
+ * services and for the RESTful services, with .porttypename, .field and .value in the cells.
+ */
+html {
+	background: #f7f9fc;
+}
+body {
+	margin: 0 auto;
+	max-width: 1100px;
+	padding: 88px 24px 48px;
+	box-sizing: border-box;
+	color: #262f3d;
+	font: 14px/1.6 Nunito, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+body::before {
+	content: "HYTE";
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 56px;
+	padding: 0 max(24px, calc((100% - 1100px) / 2 + 24px));
+	box-sizing: border-box;
+	background: #262f3d;
+	border-bottom: 3px solid #0b85dc;
+	color: #fff;
+	font-size: 20px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	line-height: 53px;
+}
+.heading {
+	font-size: 20px;
+	font-weight: 600;
+}
+table {
+	width: 100%;
+	margin: 12px 0 8px;
+	border: 1px solid #dee6ed;
+	border-radius: 4px;
+	border-collapse: separate;
+	border-spacing: 0;
+	background: #fff;
+	font-size: inherit;
+	overflow: hidden;
+}
+td {
+	padding: 14px 18px;
+	border: 0;
+	border-top: 1px solid #dee6ed;
+	vertical-align: top;
+	overflow-wrap: anywhere;
+}
+tr:first-child > td {
+	border-top: 0;
+}
+tr:hover > td {
+	background: #f3f9fe;
+}
+.field {
+	color: #5e5e5e;
+	font-size: 12px;
+	font-weight: 600;
+}
+.value {
+	font-weight: 600;
+}
+.porttypename {
+	font-size: 15px;
+	font-weight: 700;
+}
+ul {
+	margin: 4px 0 0;
+	padding-left: 18px;
+}
+a {
+	color: #086ab0;
+	text-decoration: none;
+}
+a:hover,
+a:focus {
+	text-decoration: underline;
+}

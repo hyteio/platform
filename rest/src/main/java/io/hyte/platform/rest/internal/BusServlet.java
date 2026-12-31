@@ -3,6 +3,9 @@
  */
 package io.hyte.platform.rest.internal;
 
+import java.io.IOException;
+import java.io.InputStream;
+
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -21,15 +24,23 @@ import org.apache.cxf.transport.servlet.CXFNonSpringServlet;
  * {@code no-store}) before CXF handles the request: API responses carry data behind authentication
  * and must not be stored. An endpoint returning its own Cache-Control replaces it (CXF copies
  * response headers with setHeader).
+ *
+ * <p>The service list page links its stylesheet as {@code <context path>/?stylesheet=1}, which CXF
+ * answers with its own; this servlet answers it with the HYTE one ({@value #STYLESHEET}), unless
+ * another stylesheet is configured.
  */
 final class BusServlet extends CXFNonSpringServlet {
 
     private static final long serialVersionUID = 1L;
 
-    private final String cacheControl;
+    static final String STYLESHEET = "service-list.css";
 
-    BusServlet(Bus bus, String cacheControl) {
+    private final String cacheControl;
+    private final boolean hyteStylesheet;
+
+    BusServlet(Bus bus, String cacheControl, boolean hyteStylesheet) {
         setBus(bus);
+        this.hyteStylesheet = hyteStylesheet;
         this.cacheControl = cacheControl == null ? "" : cacheControl.trim();
     }
 
@@ -38,7 +49,27 @@ final class BusServlet extends CXFNonSpringServlet {
         if (!cacheControl.isEmpty()) {
             response.setHeader("Cache-Control", cacheControl);
         }
+        if (hyteStylesheet && isStylesheetRequest(request)) {
+            writeStylesheet(response);
+            return;
+        }
         super.invoke(request, response);
+    }
+
+    /** A GET of the service list page with the stylesheet parameter, not a request to an endpoint. */
+    static boolean isStylesheetRequest(HttpServletRequest request) {
+        String path = request.getPathInfo();
+        return "GET".equals(request.getMethod()) && (path == null || "/".equals(path))
+                && request.getParameter("stylesheet") != null;
+    }
+
+    static void writeStylesheet(HttpServletResponse response) throws ServletException {
+        response.setContentType("text/css; charset=UTF-8");
+        try (InputStream in = BusServlet.class.getResourceAsStream(STYLESHEET)) {
+            in.transferTo(response.getOutputStream());
+        } catch (IOException e) {
+            throw new ServletException(e);
+        }
     }
 
     @Override
