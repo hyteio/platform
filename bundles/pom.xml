@@ -16,6 +16,7 @@
     what it changes and why, so it can be dropped once upstream ships a usable bundle.
   </description>
   <modules>
+    <module>activemq-osgi</module>
     <module>camel</module>
   </modules>
 </project>

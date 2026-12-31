@@ -32,9 +32,12 @@ public class HYTEMQDistroSampleIT extends DistroTestSupport {
 
         int brokerPort = freePort();
         int httpPort = freePort();
+        int rmiRegistryPort = freePort();
+        int rmiServerPort = freePort();
 
         writeBrokerConfig("hyte-it",
-                "            <transportConnector name=\"openwire\" uri=\"tcp://127.0.0.1:" + brokerPort + "\"/>");
+                "            <transportConnector name=\"openwire\" uri=\"tcp://127.0.0.1:" + brokerPort + "\"/>",
+                "useJmx=\"true\"");
 
         // in-container path: the h2 feature (hyte-db) for the sample's database; hyte-rest,
         // camel-jms and the broker are already in the hyte-mq boot list
@@ -55,7 +58,9 @@ public class HYTEMQDistroSampleIT extends DistroTestSupport {
         assertNoConflictingInstance();
 
         // start the distribution and wait for the broker's OpenWire transport
-        startDistro(java.util.Map.of());
+        startDistro(java.util.Map.of(
+                "ORG_APACHE_KARAF_MANAGEMENT_RMIREGISTRYPORT", String.valueOf(rmiRegistryPort),
+                "ORG_APACHE_KARAF_MANAGEMENT_RMISERVERPORT", String.valueOf(rmiServerPort)));
         waitForOpenWire(brokerPort, 180_000);
 
         String brokerUrl = "tcp://127.0.0.1:" + brokerPort + "?wireFormat.maxInactivityDuration=0";
@@ -69,6 +74,8 @@ public class HYTEMQDistroSampleIT extends DistroTestSupport {
         String inContainer = "http://127.0.0.1:8181/api/sample-app";
         waitForInContainerFlow(inContainer + "/sample/payload", 300_000);
         SampleFlowVerifier.verify(inContainer);
+        // the re-packed activemq-osgi (bundles/activemq-osgi) carries the ActiveMQ version
+        assertBrokerVersion(rmiRegistryPort, rmiServerPort);
         // the distribution's default Jetty file list (etc/org.ops4j.pax.web.cfg) applied cleanly
         assertJettyConfigurationApplied(DEFAULT_JETTY_FILES);
         assertResponseHeaders(inContainer + "/sample/payload");
