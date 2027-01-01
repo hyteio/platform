@@ -8,7 +8,7 @@
     <relativePath>../../parent/pom.xml</relativePath>
   </parent>
   <artifactId>hyte-cxf</artifactId>
-  <name>HYTE :: Platform :: Bundles :: CXF</name>
+  <name>HYTE :: Platform :: Services :: CXF</name>
   <packaging>bundle</packaging>
   <description>
     JAX-RS endpoints on Apache CXF ${hyte.cxf.version} wired with OSGi Declarative Services: one
