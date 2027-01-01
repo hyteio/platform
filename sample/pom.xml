@@ -10,7 +10,7 @@
     <artifactId>sample</artifactId>
     <name>HYTE :: Platform :: Sample</name>
     <packaging>bundle</packaging>
-    <description>End-to-end dependency alignment validation: CXF (Jetty) -&gt; Camel -&gt; JMS -&gt; ActiveMQ vm:// request/response -&gt; Jackson marshaling, all at the platform-pinned versions. In-container, the same flow runs on hyte-rest, camel-jms and the hyte-db H2 bundle, wired by Declarative Services.</description>
+    <description>End-to-end dependency alignment validation: CXF (Jetty) -&gt; Camel -&gt; JMS -&gt; ActiveMQ vm:// request/response -&gt; Jackson marshaling, all at the platform-pinned versions. In-container, the same flow runs on hyte-cxf-jaxrs, camel-jms and the hyte-db H2 bundle, wired by Declarative Services.</description>
 
     <properties>
         <maven.deploy.skip>true</maven.deploy.skip>

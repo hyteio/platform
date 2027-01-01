@@ -46,7 +46,7 @@
             resource           activemq-osgi (activemq-ra)
             servlet            Jetty ${hyte.jetty.version} ee10 (pax-web) and ee11 (broker transports)
             transaction        - (XA deferred)
-            ws.rs              Apache CXF ${hyte.cxf.version} (hyte-rest)
+            ws.rs              Apache CXF ${hyte.cxf.version} (hyte-cxf-jaxrs)
             xml.ws (+soap)     - (API only: every CXF feature extends jakarta.xml.ws.WebServiceFeature)
             websocket(+client) Jetty ${hyte.jetty.version}
             xml.bind           org.glassfish.jaxb:jaxb-runtime (Karaf framework feature, at ${hyte.jaxb.version})
