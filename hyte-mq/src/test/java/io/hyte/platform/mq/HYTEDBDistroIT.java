@@ -52,7 +52,7 @@ public class HYTEDBDistroIT extends DistroTestSupport {
 
         // the sample needs a broker named hyte-it (vm://hyte-it?create=false); the hyte-db distro
         // boots only the activemq CLIENT by default, so add the broker feature -- resolved from the
-        // distribution's own shipped repos (hyte-rest, camel-jms and hyte-db are in its boot list)
+        // distribution's own shipped repos (hyte-cxf-jaxrs, camel-jms and hyte-db are in its boot list)
         writeBrokerConfig("hyte-it",
                 "            <transportConnector name=\"openwire\" uri=\"tcp://127.0.0.1:" + brokerPort + "\"/>");
         Path featuresCfg = distroHome.resolve("etc/org.apache.karaf.features.cfg");
@@ -115,7 +115,7 @@ public class HYTEDBDistroIT extends DistroTestSupport {
 
         // --- 6. feature state over JMX ---------------------------------------------------------
         assertFeaturesStarted(rmiRegistryPort, rmiServerPort, Set.of(
-                "hyte-db", "hyte-model", "hyte-activemq-broker", "hyte-rest", "camel-jms"));
+                "hyte-db", "hyte-model", "hyte-activemq-broker", "hyte-cxf-jaxrs", "camel-jms"));
 
         // --- 7. compaction: grow the store, purge, SHUTDOWN COMPACT, file must SHRINK ----------
         // h2 2.x MVStore is append-only: the bulk DELETE alone GROWS the file (observed 40MB ->

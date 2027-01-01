@@ -15,7 +15,7 @@ import org.junit.After;
 /**
  * Shared plumbing for integration tests that boot the ASSEMBLED hyte-mq distribution: tarball
  * unpack, broker provisioning (the post-install xbean + server-factory cfg mechanism the HYTE
- * console uses), sample-bundle hot deploy (with its hyte-rest endpoint configuration and, where the
+ * console uses), sample-bundle hot deploy (with its hyte-cxf-jaxrs endpoint configuration and, where the
  * distribution does not ship it, the h2 test fixture),
  * start/stop lifecycle with a hard-kill fallback, the container JDK ({@code hyte.it.java.home}), unix
  * and Windows scripts, and the readiness/diagnostic helpers.
@@ -262,7 +262,7 @@ abstract class DistroTestSupport {
 
     /**
      * Hot-deploys the sample bundle plus what it needs beyond the product feature set: the
-     * hyte-rest endpoint configuration that publishes its JAX-RS resource at /api/sample-app, the h2
+     * hyte-cxf-jaxrs endpoint configuration that publishes its JAX-RS resource at /api/sample-app, the h2
      * bundle as a local-repo test fixture (hyte-mq does not ship the hyte-db/h2 feature) and a clean
      * dataset.
      */
@@ -274,10 +274,10 @@ abstract class DistroTestSupport {
     protected void deploySampleBundle(boolean h2Fixture) throws Exception {
         Files.copy(Path.of(System.getProperty("hyte.sample.jar")),
                 Files.createDirectories(distroHome.resolve("deploy")).resolve("sample.jar"));
-        Files.writeString(distroHome.resolve("etc/io.hyte.platform.rest.endpoint-sample.cfg"), String.join("\n",
+        Files.writeString(distroHome.resolve("etc/io.hyte.cxf.jaxrs.endpoint-sample.cfg"), String.join("\n",
                 "address = /sample-app",
-                "resources.target = (hyte.rest.endpoint=sample)",
-                "providers.target = (hyte.rest.provider=sample-jackson)", ""), StandardCharsets.UTF_8);
+                "resources.target = (cxf.jaxrs.endpoint=sample)",
+                "providers.target = (cxf.jaxrs.provider=sample-jackson)", ""), StandardCharsets.UTF_8);
         if (h2Fixture) {
             String h2Version = System.getProperty("hyte.h2.version");
             Path h2Dir = Files.createDirectories(distroHome.resolve("local-repo/com/h2database/h2/" + h2Version));
@@ -387,7 +387,7 @@ abstract class DistroTestSupport {
     }
 
     /**
-     * Polls until the full in-container flow (hyte-rest endpoint + Camel route + JMS + broker) answers
+     * Polls until the full in-container flow (hyte-cxf-jaxrs endpoint + Camel route + JMS + broker) answers
      * 200. Each probe is bounded (a not-yet-started route makes the JAX-RS resource block on the
      * camel-jms request timeout, ~20s server-side), and the status transition history plus the
      * karaf.log and hyte.log ERROR lines ride in the failure for CI diagnosis.

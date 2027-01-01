@@ -452,7 +452,6 @@
         <module>parent</module>
         <module>bom</module>
         <module>bundles</module>
-        <module>rest</module>
         <module>features</module>
         <module>repo</module>
         <module>hyte-runtime</module>

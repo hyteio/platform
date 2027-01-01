@@ -20,7 +20,7 @@ import io.hyte.platform.sample.SampleServer;
  * same post-install mechanism the HYTE console uses: an activemq xbean XML plus an
  * {@code org.apache.activemq.server-*.cfg} factory config), waits for the broker's OpenWire
  * transport, then runs the sample alignment flow (JAX-RS -> Camel -> JMS request/response -> Jackson)
- * in-container on hyte-rest and camel-jms, and again from this JVM (CXF on Jetty) with the JMS leg
+ * in-container on hyte-cxf-jaxrs and camel-jms, and again from this JVM (CXF on Jetty) with the JMS leg
  * pointed at the distribution's broker over tcp://.
  */
 public class HYTEMQDistroSampleIT extends DistroTestSupport {
@@ -39,7 +39,7 @@ public class HYTEMQDistroSampleIT extends DistroTestSupport {
                 "            <transportConnector name=\"openwire\" uri=\"tcp://127.0.0.1:" + brokerPort + "\"/>",
                 "useJmx=\"true\"");
 
-        // in-container path: the h2 feature (hyte-db) for the sample's database; hyte-rest,
+        // in-container path: the h2 feature (hyte-db) for the sample's database; hyte-cxf-jaxrs,
         // camel-jms and the broker are already in the hyte-mq boot list
         Path featuresCfg = distroHome.resolve("etc/org.apache.karaf.features.cfg");
         // appended LAST: hyte-db installs h2 through wrap:, which needs the (wrap) stage that leads
@@ -66,9 +66,9 @@ public class HYTEMQDistroSampleIT extends DistroTestSupport {
         String brokerUrl = "tcp://127.0.0.1:" + brokerPort + "?wireFormat.maxInactivityDuration=0";
 
         // IN-CONTAINER endpoint: the deployed bundle's SCR component runs the Camel JMS route inside
-        // Karaf (visible to camel:route-list) and hyte-rest publishes its JAX-RS resource on the
+        // Karaf (visible to camel:route-list) and hyte-cxf-jaxrs publishes its JAX-RS resource on the
         // platform bus (context /api); the identical verification runs against it. The component
-        // activates after the broker, and hyte-rest publishes once the resource registers, so wait
+        // activates after the broker, and hyte-cxf-jaxrs publishes once the resource registers, so wait
         // until the WHOLE in-container flow answers (a real POST returning 200) before running the
         // strict verification.
         String inContainer = "http://127.0.0.1:8181/api/sample-app";

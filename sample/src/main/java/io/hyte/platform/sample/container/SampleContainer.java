@@ -39,8 +39,8 @@ import io.hyte.platform.sample.SampleResponder;
  *       OSGi service so {@code camel:context-list} and {@code camel:route-list} see it,</li>
  *   <li>an H2 DataSource on the container's h2 bundle (hyte-db) for the {@code /sample/db} paths,</li>
  *   <li>the JAX-RS resource and a HYTE-configured Jackson provider, registered as services that
- *       hyte-rest publishes through an {@code io.hyte.platform.rest.endpoint} configuration whose
- *       targets are {@code (hyte.rest.endpoint=sample)} and {@code (hyte.rest.provider=sample-jackson)}.</li>
+ *       hyte-cxf-jaxrs publishes through an {@code io.hyte.cxf.jaxrs.endpoint} configuration whose
+ *       targets are {@code (cxf.jaxrs.endpoint=sample)} and {@code (cxf.jaxrs.provider=sample-jackson)}.</li>
  * </ul>
  * The static {@link BrokerService} reference holds activation until activemq-osgi has registered the
  * fully started broker, so the first {@code vm://...?create=false} attach cannot race broker start.
@@ -100,11 +100,11 @@ public class SampleContainer {
         // fixed reply queue (Exclusive) per requester; the JVM-side SampleServer uses its own
         SampleResource resource = new SampleResource(producerTemplate, "sample.payload.reply.container", dataSource);
         Dictionary<String, Object> resourceProps = new Hashtable<>();
-        resourceProps.put("hyte.rest.endpoint", ENDPOINT);
+        resourceProps.put("cxf.jaxrs.endpoint", ENDPOINT);
         resourceRegistration = context.registerService(SampleResource.class, resource, resourceProps);
 
         Dictionary<String, Object> providerProps = new Hashtable<>();
-        providerProps.put("hyte.rest.provider", PROVIDER);
+        providerProps.put("cxf.jaxrs.provider", PROVIDER);
         providerRegistration = context.registerService(
                 new String[] {MessageBodyReader.class.getName(), MessageBodyWriter.class.getName()},
                 new JacksonJsonProvider(HYTEJackson.newObjectMapper()), providerProps);

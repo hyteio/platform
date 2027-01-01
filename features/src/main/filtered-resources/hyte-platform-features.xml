@@ -230,11 +230,16 @@
 	</feature>
 	
 	<!--
-		Apache CXF ${hyte.cxf.version} JAX-RS. CXF 4 publishes no Karaf features and no OSGi support code;
-		HYTE wires the bus itself (hyte-rest). The bundles are upstream as published.
+		HYTE CXF JAX-RS: the Apache CXF ${hyte.cxf.version} JAX-RS bundles (CXF 4 publishes no Karaf
+		features and no OSGi support code) plus HYTE's SCR-wired platform CXF bus on the Jakarta Servlet
+		Whiteboard and one endpoint per io.hyte.cxf.jaxrs.endpoint factory configuration. The CXF bundles
+		are upstream as published; the io.hyte.cxf bundle is the HYTE wiring.
 	-->
-	<feature name="hyte-cxf-jaxrs" description="Apache CXF ${hyte.cxf.version} JAX-RS" version="${hyte.cxf.version}">
+	<feature name="hyte-cxf-jaxrs" description="HYTE CXF: SCR-wired JAX-RS on Apache CXF ${hyte.cxf.version}" version="${project.version}">
 		<feature version="${project.version}">hyte-jakarta-api</feature>
+		<feature>scr</feature>
+		<feature>http-whiteboard</feature>
+		<feature version="${hyte.cxf.version}">hyte-cxf-jackson</feature>
 		<bundle start-level="35">mvn:org.codehaus.woodstox/stax2-api/${hyte.stax2-api.version}</bundle>
 		<bundle start-level="35">mvn:com.fasterxml.woodstox/woodstox-core/${hyte.woodstox-core.version}</bundle>
 		<bundle start-level="35">mvn:org.apache.ws.xmlschema/xmlschema-core/${hyte.xmlschema-core.version}</bundle>
@@ -251,6 +256,7 @@
 		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-rs-extension-providers/${hyte.cxf.version}</bundle>
 		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-rs-service-description/${hyte.cxf.version}</bundle>
 		<bundle start-level="40">mvn:org.apache.cxf/cxf-rt-rs-extension-search/${hyte.cxf.version}</bundle>
+		<bundle start-level="50">mvn:io.hyte.platform/hyte-cxf/${project.version}</bundle>
 		<capability>cxf-jaxrs;provider:=hyte</capability>
 	</feature>
 
@@ -268,18 +274,6 @@
 		<capability>cxf-jackson;provider:=hyte</capability>
 	</feature>
 
-	<!--
-		HYTE JAX-RS wiring (no blueprint, no camel-cxf): the platform CXF bus on the Jakarta Servlet
-		Whiteboard plus one endpoint per io.hyte.platform.rest.endpoint factory configuration.
-	-->
-	<feature name="hyte-rest" description="HYTE REST: SCR-wired JAX-RS endpoints on CXF ${hyte.cxf.version}" version="${project.version}">
-		<feature>scr</feature>
-		<feature>http-whiteboard</feature>
-		<feature version="${hyte.cxf.version}">hyte-cxf-jaxrs</feature>
-		<feature version="${hyte.cxf.version}">hyte-cxf-jackson</feature>
-		<bundle start-level="50">mvn:io.hyte.platform/hyte-rest/${project.version}</bundle>
-		<capability>hyte-rest;provider:=hyte</capability>
-	</feature>
     
 	<feature name="hyte-db" version="${hyte.h2.version}" start-level="40">
 		<feature dependency="true" prerequisite="true">wrap</feature>
