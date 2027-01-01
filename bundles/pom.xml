@@ -18,6 +18,5 @@
   <modules>
     <module>activemq-osgi</module>
     <module>camel</module>
-    <module>cxf</module>
   </modules>
 </project>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>io.hyte.platform</groupId>
+    <artifactId>parent</artifactId>
+    <version>4.5.1.hyte-26534-SNAPSHOT</version>
+    <relativePath>../parent/pom.xml</relativePath>
+  </parent>
+  <artifactId>services</artifactId>
+  <name>HYTE :: Platform :: Services</name>
+  <packaging>pom</packaging>
+  <description>
+    HYTE-authored platform service bundles, published to Maven Central: OSGi Declarative Services
+    wiring for platform capabilities (such as the CXF JAX-RS runtime). Unlike bundles/, these carry
+    their own sources and are published for consumers to resolve.
+  </description>
+  <modules>
+    <module>cxf</module>
+  </modules>
+</project>
